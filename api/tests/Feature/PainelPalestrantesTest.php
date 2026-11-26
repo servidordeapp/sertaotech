@@ -67,6 +67,13 @@ test('valida UF, trilha, etapa e dinheiro negativo', function () {
         ->assertJsonValidationErrors(['uf', 'trilha', 'status', 'hospedagem_centavos']);
 });
 
+test('o erro de tamanho chama o campo pelo nome da tela', function () {
+    $this->actingAs(User::factory()->create())
+        ->postJson('/api/painel/palestrantes/2027', ['nome' => 'Ana', 'email' => 'ana@ex.com', 'titulo_proposta' => str_repeat('a', 201)])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.titulo_proposta.0', 'O campo título da proposta não pode ser superior a 200 caracteres.');
+});
+
 test('a mesma pessoa não entra duas vezes na mesma edição, mas entra em outra', function () {
     palestrante();
     $this->actingAs(User::factory()->create());
