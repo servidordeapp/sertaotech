@@ -104,6 +104,7 @@ comando `sail`, mas não é incluído aqui — num clone novo ele derrubaria o
 | [`docs/MIDIA-KIT-CARAVANAS-2027.md`](docs/MIDIA-KIT-CARAVANAS-2027.md) | Kit de caravanas |
 | [`docs/RELATORIO-PATROCINADORES-2026.md`](docs/RELATORIO-PATROCINADORES-2026.md) | Relatório para patrocinadores de 2026 |
 | [`docs/MELHORIAS-FUTURAS.md`](docs/MELHORIAS-FUTURAS.md) | Lacunas conhecidas, para depois |
+| [`docs/ROADMAP-PLATAFORMA.md`](docs/ROADMAP-PLATAFORMA.md) | Direção da plataforma: stakeholders e ticketeria |
 
 `docs/` e `api/` estão no `.vercelignore` — não são site. O relatório dos
 patrocinadores está em `site/public/relatorio/2026`: vai ao ar para ser mandado
