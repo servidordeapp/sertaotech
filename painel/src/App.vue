@@ -79,6 +79,16 @@ const iniciais = computed(() => (auth.usuario?.nome ?? '')
 const menu = ref();
 const maisAberto = ref(false);
 
+// A barra lateral recolhe para só ícones; a escolha fica no navegador.
+const CHAVE_RECOLHIDA = 'painel:lateral-recolhida';
+function lerRecolhida() {
+  try { return localStorage.getItem(CHAVE_RECOLHIDA) === '1'; } catch { return false; }
+}
+const recolhida = ref(lerRecolhida());
+watch(recolhida, (valor) => {
+  try { localStorage.setItem(CHAVE_RECOLHIDA, valor ? '1' : '0'); } catch { /* sem armazenamento: vale só nesta visita */ }
+});
+
 watch(() => auth.usuario, (usuario) => {
   if (usuario) carregaEdicoes();
 }, { immediate: true });
@@ -92,42 +102,12 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
 </script>
 
 <template>
-  <div v-if="auth.usuario" class="topo">
-    <header class="barra">
-      <div class="barra__miolo">
-        <Marca claro legenda="Painel" class="barra__marca" />
+  <div v-if="auth.usuario" class="casca" :class="{ 'casca--recolhida': recolhida }">
+    <!-- Um <nav> só: no desktop é a barra lateral; no celular o CSS leva para o rodapé, como abas. -->
+    <aside class="lateral">
+      <Marca claro legenda="Painel" class="lateral__marca" />
 
-        <SeletorEdicao />
-
-        <Tag :value="auth.usuario.papel" class="barra__papel" />
-
-        <button
-          type="button"
-          class="conta"
-          aria-label="Conta"
-          aria-haspopup="true"
-          aria-controls="menu-da-conta"
-          @click="menu.toggle($event)"
-        >
-          <span class="conta__iniciais">{{ iniciais }}</span>
-          <span class="conta__nome">{{ auth.usuario.nome }}</span>
-          <i class="pi pi-angle-down conta__seta" />
-        </button>
-
-        <Menu id="menu-da-conta" ref="menu" :model="opcoesDaConta" popup>
-          <template #start>
-            <div class="conta__detalhe">
-              <strong>{{ auth.usuario.nome }}</strong>
-              <span>{{ auth.usuario.email }}</span>
-            </div>
-          </template>
-        </Menu>
-      </div>
-    </header>
-
-    <!-- Um <nav> só: no celular o CSS leva a faixa para o rodapé, como barra de abas. -->
-    <nav class="navegacao" aria-label="Navegação principal">
-      <div class="navegacao__miolo">
+      <nav class="navegacao" aria-label="Navegação principal">
         <div v-for="grupo in grupos" :key="grupo.rotulo" class="navegacao__grupo">
           <span class="eyebrow navegacao__rotulo">{{ grupo.rotulo }}</span>
           <RouterLink
@@ -137,9 +117,10 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
             class="navegacao__item"
             :class="{ 'navegacao__item--secundario': !abas.includes(item.nome) }"
             :style="{ '--ordem': abas.indexOf(item.nome) }"
+            :title="recolhida ? item.rotulo : undefined"
           >
             <i class="pi" :class="item.icone" />
-            {{ item.rotulo }}
+            <span class="navegacao__texto">{{ item.rotulo }}</span>
           </RouterLink>
         </div>
 
@@ -147,8 +128,59 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
           <i class="pi pi-th-large" />
           Mais
         </button>
-      </div>
-    </nav>
+      </nav>
+    </aside>
+
+    <div class="coluna">
+      <header class="barra">
+        <div class="barra__miolo">
+          <button
+            type="button"
+            class="barra__alterna"
+            :aria-label="recolhida ? 'Expandir menu' : 'Recolher menu'"
+            :aria-expanded="!recolhida"
+            @click="recolhida = !recolhida"
+          >
+            <i class="pi pi-bars" />
+          </button>
+
+          <Marca claro legenda="Painel" class="barra__marca" />
+
+          <SeletorEdicao />
+
+          <Tag :value="auth.usuario.papel" class="barra__papel" />
+
+          <button
+            type="button"
+            class="conta"
+            aria-label="Conta"
+            aria-haspopup="true"
+            aria-controls="menu-da-conta"
+            @click="menu.toggle($event)"
+          >
+            <span class="conta__iniciais">{{ iniciais }}</span>
+            <span class="conta__nome">{{ auth.usuario.nome }}</span>
+            <i class="pi pi-angle-down conta__seta" />
+          </button>
+
+          <Menu id="menu-da-conta" ref="menu" :model="opcoesDaConta" popup>
+            <template #start>
+              <div class="conta__detalhe">
+                <strong>{{ auth.usuario.nome }}</strong>
+                <span>{{ auth.usuario.email }}</span>
+              </div>
+            </template>
+          </Menu>
+        </div>
+      </header>
+
+      <main class="conteudo conteudo--logado">
+        <Pagina v-if="proibido" titulo="Sem permissão">
+          <Estado tipo="proibido" />
+        </Pagina>
+        <RouterView v-else />
+      </main>
+    </div>
 
     <Drawer v-model:visible="maisAberto" position="bottom" header="Todas as telas" style="height: auto">
       <div v-for="grupo in grupos" :key="grupo.rotulo" class="mais__grupo">
@@ -167,44 +199,160 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
     </Drawer>
   </div>
 
-  <main class="conteudo" :class="{ 'conteudo--logado': auth.usuario }">
-    <Pagina v-if="auth.usuario && proibido" titulo="Sem permissão">
-      <Estado tipo="proibido" />
-    </Pagina>
-    <RouterView v-else />
+  <main v-else class="conteudo">
+    <RouterView />
   </main>
 
   <Toast />
 </template>
 
 <style scoped>
-.topo {
+.casca {
+  --largura-lateral: 15rem;
+
+  display: flex;
+  min-height: 100vh;
+}
+
+.casca--recolhida {
+  --largura-lateral: 4.5rem;
+}
+
+.coluna {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* ---- Barra lateral (desktop) ---- */
+.lateral {
   position: sticky;
   top: 0;
   z-index: 20;
+  display: flex;
+  flex: 0 0 var(--largura-lateral);
+  flex-direction: column;
+  gap: var(--space-4);
+  width: var(--largura-lateral);
+  height: 100vh;
+  padding: var(--space-4) 0.75rem;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--surface-ink);
+  transition: width 0.18s ease, flex-basis 0.18s ease;
 }
 
+.lateral__marca {
+  padding: 0 0.5rem;
+  min-height: 2.5rem;
+}
+
+.casca--recolhida .lateral__marca :deep(.marca__texto) {
+  display: none;
+}
+
+.navegacao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.navegacao__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.navegacao__rotulo {
+  padding: 0 0.75rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.625rem;
+  color: var(--sand-300, rgba(255, 255, 255, 0.55));
+  white-space: nowrap;
+}
+
+.casca--recolhida .navegacao__rotulo {
+  visibility: hidden;
+  height: 0;
+  margin: 0;
+}
+
+.navegacao__item {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: 0.90625rem;
+  font-weight: var(--fw-medium);
+  color: var(--sand-50);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-sm, 0.5rem);
+}
+
+.navegacao__item .pi {
+  flex: none;
+  width: 1.25rem;
+  font-size: 1.0625rem;
+  text-align: center;
+}
+
+.navegacao__item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.navegacao__item.router-link-active {
+  font-weight: var(--fw-bold);
+  color: var(--amber-300);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 3px 0 0 var(--amber-300);
+}
+
+.casca--recolhida .navegacao__texto {
+  display: none;
+}
+
+.navegacao__mais {
+  display: none;
+}
+
+/* ---- Barra do topo ---- */
 .barra {
+  position: sticky;
+  top: 0;
+  z-index: 15;
   background: var(--surface-ink);
 }
 
-.barra__miolo,
-.navegacao__miolo {
-  box-sizing: border-box;
-  max-width: 85rem;
-  margin: 0 auto;
-  padding: 0 1.75rem;
-}
-
 .barra__miolo {
+  box-sizing: border-box;
   display: flex;
   gap: var(--space-4);
   align-items: center;
   height: 4rem;
+  padding: 0 1.75rem;
 }
 
+.barra__alterna {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--sand-50);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.barra__alterna:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* A marca da barra só aparece no celular; no desktop ela mora na lateral. */
 .barra__marca {
-  margin-right: var(--space-2);
+  display: none;
 }
 
 .barra__papel {
@@ -261,65 +409,6 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
   color: var(--text-strong);
 }
 
-.navegacao {
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.navegacao__miolo {
-  display: flex;
-  height: 3.25rem;
-}
-
-.navegacao__grupo {
-  display: flex;
-  gap: 0.125rem;
-  align-items: stretch;
-}
-
-.navegacao__grupo + .navegacao__grupo {
-  padding-left: var(--space-3);
-  margin-left: var(--space-3);
-  border-left: 1px solid var(--border-subtle);
-}
-
-.navegacao__rotulo {
-  align-self: center;
-  margin-right: 0.375rem;
-  font-size: 0.625rem;
-}
-
-.navegacao__item {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: 0 0.75rem;
-  font-family: var(--font-display);
-  font-size: 0.90625rem;
-  font-weight: var(--fw-medium);
-  color: var(--espresso-700);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.navegacao__item:hover {
-  color: var(--text-strong);
-}
-
-.navegacao__item.router-link-active {
-  font-weight: var(--fw-bold);
-  color: var(--text-strong);
-  box-shadow: inset 0 -3px 0 var(--brand-primary);
-}
-
-.navegacao__item.router-link-active .pi {
-  color: var(--brand-primary);
-}
-
-.navegacao__mais {
-  display: none;
-}
-
 .mais__grupo + .mais__grupo {
   margin-top: var(--space-4);
 }
@@ -338,7 +427,25 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
   color: var(--brand-primary);
 }
 
+/* ---- Celular: sem lateral; o <nav> vira barra de abas no rodapé ---- */
 @media (max-width: 47.99rem) {
+  .casca {
+    display: block;
+  }
+
+  .lateral {
+    display: contents;
+  }
+
+  .lateral__marca,
+  .barra__alterna {
+    display: none;
+  }
+
+  .barra__marca {
+    display: inline-flex;
+  }
+
   .barra__papel,
   .barra__marca :deep(.marca__legenda) {
     display: none;
@@ -346,15 +453,12 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
 
   .barra__miolo {
     gap: var(--space-2);
+    height: 3.5rem;
+    padding: 0 0.875rem;
   }
 
   .conta {
     margin-left: auto;
-  }
-
-  .barra__miolo {
-    height: 3.5rem;
-    padding: 0 0.875rem;
   }
 
   .conta__nome,
@@ -367,14 +471,13 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
     right: 0;
     bottom: 0;
     left: 0;
-    border-top: 1px solid var(--border-subtle);
-    border-bottom: 0;
-    box-shadow: 0 -4px 16px rgba(60, 33, 11, 0.06);
-  }
-
-  .navegacao__miolo {
-    height: auto;
+    z-index: 20;
+    flex-direction: row;
+    gap: 0;
     padding: 0.375rem 0.25rem 0.625rem;
+    background: var(--surface-card);
+    border-top: 1px solid var(--border-subtle);
+    box-shadow: 0 -4px 16px rgba(60, 33, 11, 0.06);
   }
 
   /* Os grupos deixam de existir: os itens viram colunas iguais do <nav> inteiro. */
@@ -382,20 +485,17 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
     display: contents;
   }
 
-  .navegacao__rotulo {
-    display: none;
-  }
-
+  .navegacao__rotulo,
   .navegacao__item--secundario {
     display: none;
   }
 
   .navegacao__item.navegacao__mais {
     display: inline-flex;
+    order: 9;
     cursor: pointer;
     background: transparent;
     border: 0;
-    order: 9;
   }
 
   .navegacao__item {
@@ -403,20 +503,33 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
     order: var(--ordem);
     flex-direction: column;
     gap: 0.1875rem;
+    justify-content: center;
     min-height: 3rem;
     padding: 0.25rem 0;
     font-family: var(--font-body);
     font-size: 0.71875rem;
+    color: var(--espresso-700);
     text-align: center;
   }
 
+  .navegacao__item:hover {
+    background: transparent;
+  }
+
   .navegacao__item .pi {
+    width: auto;
     font-size: 1.1875rem;
   }
 
   .navegacao__item.router-link-active {
     color: var(--brand-primary);
+    background: transparent;
     box-shadow: none;
+  }
+
+  /* Recolhida só vale no desktop: no celular o texto das abas continua. */
+  .casca--recolhida .navegacao__texto {
+    display: inline;
   }
 
   /* Sobra para a barra de abas não cobrir o fim da página. */

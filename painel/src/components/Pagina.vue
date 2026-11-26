@@ -27,7 +27,7 @@ defineProps({
   gap: var(--space-6);
   box-sizing: border-box;
   width: 100%;
-  max-width: 80rem;
+  max-width: 120rem;
   margin: 0 auto;
   padding: var(--space-8) var(--space-10) 3.5rem;
 }
