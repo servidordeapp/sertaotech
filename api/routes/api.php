@@ -91,6 +91,8 @@ Route::prefix('painel')->group(function (): void {
             Route::get('palestrantes/{edicao:ano}/lista-de-espera', [PalestrantesController::class, 'listaDeEspera']);
             Route::patch('palestrantes/{palestrante}', [PalestrantesController::class, 'update']);
             Route::delete('palestrantes/{palestrante}', [PalestrantesController::class, 'destroy']);
+            Route::post('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'anexarFoto']);
+            Route::delete('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'removerFoto']);
         });
 
         Route::middleware('can:painel-admin')->group(function (): void {

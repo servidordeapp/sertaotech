@@ -14,6 +14,7 @@ use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 class PalestrantesController extends Controller
@@ -67,11 +68,40 @@ class PalestrantesController extends Controller
     {
         $this->garanteEditavel($request, $palestrante->edicao);
 
+        $palestrante->apagaFoto();
         $palestrante->delete();
 
         Auditoria::registra($request, 'palestrante.apagou', '#'.$palestrante->id);
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Foto do palestrante, em `artistas/{ano}` no bucket de arquivos. Sem SVG: é imagem que o navegador abre. */
+    public function anexarFoto(Request $request, Palestrante $palestrante): PalestranteResource
+    {
+        $this->garanteEditavel($request, $palestrante->edicao);
+
+        $request->validate(['arquivo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+
+        /** @var UploadedFile $arquivo */
+        $arquivo = $request->file('arquivo');
+
+        $palestrante->guardaFoto($arquivo);
+
+        Auditoria::registra($request, 'palestrante.foto', '#'.$palestrante->id);
+
+        return new PalestranteResource($palestrante);
+    }
+
+    public function removerFoto(Request $request, Palestrante $palestrante): PalestranteResource
+    {
+        $this->garanteEditavel($request, $palestrante->edicao);
+
+        $palestrante->apagaFoto();
+
+        Auditoria::registra($request, 'palestrante.removeu-foto', '#'.$palestrante->id);
+
+        return new PalestranteResource($palestrante);
     }
 
     /** Quem preencheu o formulário de palestrante no site, candidato a entrar no funil. */

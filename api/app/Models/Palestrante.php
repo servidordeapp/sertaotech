@@ -6,12 +6,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Palestrante ou ministrante de uma edição, do convite ao palco.
  *
  * @property string $status
+ * @property string|null $foto_caminho
  * @property int $cache_centavos
  * @property int $deslocamento_centavos
  * @property int $hospedagem_centavos
@@ -58,6 +61,42 @@ class Palestrante extends Model
             'anonimizado_em'   => 'datetime',
             'precisa_passagem' => 'boolean',
         ];
+    }
+
+    /** Pasta das fotos no bucket de arquivos (disco `s3`): `artistas/{ano}/…`. */
+    public const PASTA_DE_FOTOS = 'artistas';
+
+    private const DISCO_DE_FOTOS = 's3';
+
+    /** Guarda a foto na pasta da edição e apaga a anterior. */
+    public function guardaFoto(UploadedFile $arquivo): void
+    {
+        $caminho = $arquivo->store(self::PASTA_DE_FOTOS.'/'.$this->edicao->ano, self::DISCO_DE_FOTOS);
+        abort_if($caminho === false, 500, 'Não deu para guardar a foto.');
+
+        $anterior = $this->foto_caminho;
+
+        $this->update(['foto_caminho' => $caminho]);
+
+        if ($anterior !== null) {
+            Storage::disk(self::DISCO_DE_FOTOS)->delete($anterior);
+        }
+    }
+
+    public function apagaFoto(): void
+    {
+        if ($this->foto_caminho === null) {
+            return;
+        }
+
+        Storage::disk(self::DISCO_DE_FOTOS)->delete($this->foto_caminho);
+
+        $this->update(['foto_caminho' => null]);
+    }
+
+    public function fotoUrl(): ?string
+    {
+        return $this->foto_caminho === null ? null : Storage::disk(self::DISCO_DE_FOTOS)->url($this->foto_caminho);
     }
 
     /** @return BelongsTo<Edicao, $this> */

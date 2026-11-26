@@ -9,8 +9,9 @@ import Message from 'primevue/message';
 import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 import { useToast } from 'primevue/usetoast';
-import { api } from '../../api.js';
+import { api, enviaArquivo } from '../../api.js';
 import { brl, centavos, reais } from '../../orcamento.js';
+import CampoFoto from './CampoFoto.vue';
 import { custoTotal, ETAPAS, FORMATOS, GENEROS, ORIGENS, TRILHAS, UFS } from '../../palestrantes.js';
 
 const props = defineProps({
@@ -45,6 +46,10 @@ const campos = reactive(props.item ? {
   cache: 0, deslocamento: 0, hospedagem: 0, noites: 0, precisa_passagem: false,
   restricao_alimentar: '', acessibilidade: '', termo_imagem_em: '', anotacoes: '',
 });
+
+// A foto sobe depois de salvar a ficha, como o anexo do orçamento.
+const foto = ref(null);
+const fotoRemovida = ref(false);
 
 const erros = ref({});
 const erroGeral = ref('');
@@ -105,11 +110,19 @@ async function salva() {
       anotacoes: vazioParaNulo(campos.anotacoes),
     };
 
-    if (props.item) {
-      await api(`/api/painel/palestrantes/${props.item.id}`, { metodo: 'PATCH', corpo });
+    let id = props.item?.id;
+
+    if (id) {
+      await api(`/api/painel/palestrantes/${id}`, { metodo: 'PATCH', corpo });
     } else {
       const inscricao = props.candidato ? { waitlist_entry_id: props.candidato.id } : {};
-      await api(`/api/painel/palestrantes/${props.ano}`, { metodo: 'POST', corpo: { ...corpo, origem: campos.origem, ...inscricao } });
+      id = (await api(`/api/painel/palestrantes/${props.ano}`, { metodo: 'POST', corpo: { ...corpo, origem: campos.origem, ...inscricao } })).data.id;
+    }
+
+    if (foto.value) {
+      await enviaArquivo(`/api/painel/palestrantes/${id}/foto`, foto.value);
+    } else if (fotoRemovida.value) {
+      await api(`/api/painel/palestrantes/${id}/foto`, { metodo: 'DELETE' });
     }
 
     toast.add({ severity: 'success', summary: props.item ? 'Alterações salvas' : 'Palestrante criado', detail: corpo.nome, life: 3000 });
@@ -200,6 +213,7 @@ async function exclui() {
           <Select v-model="campos.uf" input-id="p-uf" :options="UFS" show-clear placeholder="UF" />
         </div>
       </div>
+      <CampoFoto v-model="foto" v-model:removida="fotoRemovida" :url="item?.foto_url" :nome="campos.nome" />
       <div class="campo">
         <label for="p-minibio">Minibio</label>
         <Textarea id="p-minibio" v-model="campos.minibio" rows="3" auto-resize />

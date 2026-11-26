@@ -98,6 +98,7 @@ const atrasado = (p) => p.proximo_contato && p.proximo_contato < props.hoje && !
 
         <article v-for="p in coluna.itens" :key="p.id" class="ficha">
           <div class="ficha__topo">
+            <img v-if="p.foto_url" :src="p.foto_url" alt="" class="ficha__foto" loading="lazy">
             <button v-if="editavel" type="button" class="ficha__nome" @click="$emit('editar', p)">{{ p.nome }}</button>
             <strong v-else class="ficha__nome">{{ p.nome }}</strong>
             <Button
@@ -247,7 +248,16 @@ const atrasado = (p) => p.proximo_contato && p.proximo_contato < props.hoje && !
 }
 
 button.ficha__nome {
+  flex: 1;
   cursor: pointer;
+}
+
+.ficha__foto {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 button.ficha__nome:hover {

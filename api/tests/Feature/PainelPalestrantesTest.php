@@ -8,6 +8,8 @@ use App\Models\Palestrante;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -147,4 +149,101 @@ test('LGPD: anonimizar tira a pessoa e deixa etapa e valores', function () {
         ->and($p->cache_centavos)->toBe(100_000)
         ->and($p->status)->toBe('confirmado')
         ->and($p->uf)->toBe('PI');
+});
+
+describe('foto', function () {
+    beforeEach(function () {
+        Storage::fake('s3', ['url' => 'https://arquivos.test']);
+    });
+
+    test('vai para a pasta artistas/{ano} do bucket, e nada fica no disco do servidor', function () {
+        Storage::fake('local');
+        Storage::fake('public');
+        $p = palestrante();
+
+        $resposta = $this->actingAs(User::factory()->papel('curadoria')->create())
+            ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('ana.jpg')], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        $caminho = (string) $p->fresh()?->foto_caminho;
+
+        expect($caminho)->toStartWith('artistas/2027/')
+            ->and(Storage::disk('s3')->allFiles())->toBe([$caminho])
+            ->and(Storage::disk('local')->allFiles())->toBe([])
+            ->and(Storage::disk('public')->allFiles())->toBe([])
+            ->and($resposta->json('data.foto_url'))->toBe('https://arquivos.test/'.$caminho)
+            ->and($resposta->json('data'))->not->toHaveKey('foto_caminho');
+    });
+
+    test('a foto de uma edição passada vai para a pasta dela', function () {
+        $p = palestrante([], 2026);
+
+        $this->actingAs(User::factory()->create())
+            ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('a.png')], ['Accept' => 'application/json'])
+            ->assertOk();
+
+        expect($p->fresh()?->foto_caminho)->toStartWith('artistas/2026/');
+    });
+
+    test('a foto nova substitui a antiga', function () {
+        $p = palestrante();
+        $this->actingAs(User::factory()->create());
+
+        foreach (['a.jpg', 'b.webp'] as $nome) {
+            $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image($nome)], ['Accept' => 'application/json'])->assertOk();
+        }
+
+        expect(Storage::disk('s3')->allFiles())->toHaveCount(1);
+    });
+
+    test('só imagem de até 5 MB; PDF e SVG não passam', function (UploadedFile $arquivo) {
+        $p = palestrante();
+
+        $this->actingAs(User::factory()->create())
+            ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => $arquivo], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonValidationErrors('arquivo');
+
+        expect(Storage::disk('s3')->allFiles())->toBe([]);
+    })->with([
+        'pdf'    => fn () => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'),
+        'svg'    => fn () => UploadedFile::fake()->create('a.svg', 1, 'image/svg+xml'),
+        'grande' => fn () => UploadedFile::fake()->image('a.jpg')->size(6000),
+    ]);
+
+    test('comercial não sobe foto, e edição encerrada é só leitura para a curadoria', function () {
+        $p       = palestrante();
+        $passada = palestrante(['email' => 'b@ex.com'], 2026);
+        $envio   = fn (int $id) => $this->post("/api/painel/palestrantes/{$id}/foto", ['arquivo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json']);
+
+        $this->actingAs(User::factory()->papel('comercial')->create());
+        $envio($p->id)->assertForbidden();
+
+        $this->actingAs(User::factory()->papel('curadoria')->create());
+        $envio($passada->id)->assertForbidden();
+    });
+
+    test('remover e apagar o palestrante tiram a foto do bucket', function () {
+        $p = palestrante();
+        $this->actingAs(User::factory()->create());
+        $envio = fn () => $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])->assertOk();
+
+        $envio();
+        $this->deleteJson("/api/painel/palestrantes/{$p->id}/foto")->assertOk()->assertJsonPath('data.foto_url', null);
+        expect(Storage::disk('s3')->allFiles())->toBe([]);
+
+        $envio();
+        $this->deleteJson("/api/painel/palestrantes/{$p->id}")->assertOk();
+        expect(Storage::disk('s3')->allFiles())->toBe([]);
+    });
+
+    test('LGPD: anonimizar apaga a foto', function () {
+        $p = palestrante();
+        $this->actingAs(User::factory()->create());
+        $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])->assertOk();
+
+        $this->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com'])->assertOk();
+
+        expect(Storage::disk('s3')->allFiles())->toBe([])
+            ->and($p->fresh()?->foto_caminho)->toBeNull();
+    });
 });

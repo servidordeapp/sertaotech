@@ -28,6 +28,7 @@ class PalestranteResource extends JsonResource
             'uf'                    => $this->uf,
             'genero'                => $this->genero,
             'minibio'               => $this->minibio,
+            'foto_url'              => $this->fotoUrl(),
             'trilha'                => $this->trilha,
             'formato'               => $this->formato,
             'titulo_proposta'       => $this->titulo_proposta,

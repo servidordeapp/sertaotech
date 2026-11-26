@@ -56,9 +56,10 @@ class LgpdController extends Controller
     {
         $email = $this->email($request);
 
-        $pdfs = [];
+        $pdfs  = [];
+        $fotos = [];
 
-        $resultado = DB::transaction(function () use ($email, &$pdfs): array {
+        $resultado = DB::transaction(function () use ($email, &$pdfs, &$fotos): array {
             $inscricoes = WaitlistEntry::query()->where('email', $email)->get();
 
             foreach ($inscricoes as $inscricao) {
@@ -97,7 +98,12 @@ class LgpdController extends Controller
             $palestrantes = Palestrante::query()->where('email', $email)->get();
 
             foreach ($palestrantes as $palestrante) {
+                if ($palestrante->foto_caminho !== null) {
+                    $fotos[] = $palestrante->foto_caminho;
+                }
+
                 $palestrante->update([
+                    'foto_caminho'        => null,
                     'nome'                => WaitlistEntry::ANONIMO,
                     'email'               => sprintf('%s+p%d@anonimizado.invalid', WaitlistEntry::ANONIMO, $palestrante->id),
                     'whatsapp'            => null,
@@ -165,7 +171,7 @@ class LgpdController extends Controller
         });
 
         // Depois do commit: se o banco desfizesse, o PDF apagado não voltaria.
-        Storage::disk('s3')->delete($pdfs);
+        Storage::disk('s3')->delete([...$pdfs, ...$fotos]);
 
         Auditoria::registra($request, 'lgpd.anonimizacao', $email);
 
