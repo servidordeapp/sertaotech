@@ -10,6 +10,7 @@ import SelectButton from 'primevue/selectbutton';
 import Textarea from 'primevue/textarea';
 import { useToast } from 'primevue/usetoast';
 import { api, enviaArquivo } from '../../api.js';
+import { avisaErro } from '../../erroDeForm.js';
 import { brl, centavos, reais } from '../../orcamento.js';
 import CampoAnexo from './CampoAnexo.vue';
 
@@ -67,6 +68,12 @@ const excesso = computed(() => {
   return Math.max(0, centavos(campos.realizado) - centavos(campos.orcado));
 });
 
+function mostraErro(e) {
+  const resultado = avisaErro(toast, e, 'form-despesa');
+  erros.value = resultado.erros;
+  erroGeral.value = resultado.geral;
+}
+
 function fecha() {
   aberto.value = false;
   emit('fechar');
@@ -78,7 +85,10 @@ async function salva(criarOutra = false) {
 
   if (!campos.descricao.trim()) erros.value.descricao = ['Descreva a despesa.'];
   if (campos.orcado === null) erros.value.orcado_centavos = ['Informe o valor orçado.'];
-  if (Object.keys(erros.value).length) return;
+  if (Object.keys(erros.value).length) {
+    mostraErro({ erros: erros.value });
+    return;
+  }
 
   salvando.value = true;
 
@@ -114,8 +124,7 @@ async function salva(criarOutra = false) {
       fecha();
     }
   } catch (e) {
-    erros.value = e.erros ?? {};
-    erroGeral.value = Object.keys(erros.value).length ? '' : e.message;
+    mostraErro(e);
     // Falhou só o upload: o lançamento já existe e a lista de trás precisa mostrar.
     if (atual.value && !props.item) emit('salvo');
   } finally {
@@ -132,7 +141,7 @@ async function exclui() {
     emit('salvo');
     fecha();
   } catch (e) {
-    erroGeral.value = e.message;
+    mostraErro(e);
   } finally {
     salvando.value = false;
   }
@@ -172,31 +181,35 @@ function aoRemoverAnexo() {
 
       <div class="campo">
         <label for="despesa-descricao">Descrição</label>
-        <InputText id="despesa-descricao" v-model="campos.descricao" placeholder="Ex.: Som, telão e transmissão" :invalid="Boolean(erros.descricao)" autofocus />
+        <InputText id="despesa-descricao" v-model="campos.descricao" placeholder="Ex.: Som, telão e transmissão" maxlength="200" :invalid="Boolean(erros.descricao)" autofocus />
         <span v-if="erros.descricao" class="campo__erro">{{ erros.descricao[0] }}</span>
       </div>
 
       <div class="campos-duplos">
         <div class="campo">
           <label for="despesa-categoria">Categoria</label>
-          <Select v-model="campos.categoria" input-id="despesa-categoria" :options="categorias" />
+          <Select v-model="campos.categoria" input-id="despesa-categoria" :options="categorias" :invalid="Boolean(erros.categoria)" />
+          <span v-if="erros.categoria" class="campo__erro">{{ erros.categoria[0] }}</span>
         </div>
 
         <div class="campo">
           <label for="despesa-vencimento">Vencimento</label>
-          <InputText id="despesa-vencimento" v-model="campos.vencimento" type="date" />
+          <InputText id="despesa-vencimento" v-model="campos.vencimento" type="date" :invalid="Boolean(erros.vencimento)" />
+          <span v-if="erros.vencimento" class="campo__erro">{{ erros.vencimento[0] }}</span>
         </div>
       </div>
 
       <div class="campos-duplos">
         <div class="campo">
           <label for="despesa-fornecedor">Fornecedor</label>
-          <InputText id="despesa-fornecedor" v-model="campos.fornecedor" />
+          <InputText id="despesa-fornecedor" v-model="campos.fornecedor" maxlength="160" :invalid="Boolean(erros.fornecedor)" />
+          <span v-if="erros.fornecedor" class="campo__erro">{{ erros.fornecedor[0] }}</span>
         </div>
 
         <div class="campo">
           <label for="despesa-responsavel">Responsável</label>
-          <InputText id="despesa-responsavel" v-model="campos.responsavel" />
+          <InputText id="despesa-responsavel" v-model="campos.responsavel" maxlength="120" :invalid="Boolean(erros.responsavel)" />
+          <span v-if="erros.responsavel" class="campo__erro">{{ erros.responsavel[0] }}</span>
         </div>
       </div>
 
@@ -210,6 +223,7 @@ function aoRemoverAnexo() {
             currency="BRL"
             locale="pt-BR"
             :min="0"
+            :max="20000000"
             :invalid="Boolean(erros.orcado_centavos)"
           />
           <span v-if="erros.orcado_centavos" class="campo__erro">{{ erros.orcado_centavos[0] }}</span>
@@ -224,8 +238,11 @@ function aoRemoverAnexo() {
             currency="BRL"
             locale="pt-BR"
             :min="0"
+            :max="20000000"
+            :invalid="Boolean(erros.realizado_centavos)"
           />
-          <span v-if="excesso" class="campo__erro">Acima do orçado em {{ brl(excesso) }}.</span>
+          <span v-if="erros.realizado_centavos" class="campo__erro">{{ erros.realizado_centavos[0] }}</span>
+          <span v-else-if="excesso" class="campo__erro">Acima do orçado em {{ brl(excesso) }}.</span>
           <span v-else class="campo__ajuda">Contratado ou pago. Em branco, conta pelo orçado ao comprometer.</span>
         </div>
       </div>

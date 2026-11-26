@@ -71,6 +71,7 @@ async function cria() {
     emit('criadas');
   } catch (e) {
     erro.value = e.message;
+    toast.add({ severity: 'error', summary: 'Não deu para criar as despesas', detail: e.message, life: 7000 });
   } finally {
     salvando.value = false;
   }

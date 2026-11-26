@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import Button from 'primevue/button';
 import Checkbox from 'primevue/checkbox';
 import Dialog from 'primevue/dialog';
@@ -10,6 +10,7 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 import { useToast } from 'primevue/usetoast';
 import { api, enviaArquivo } from '../../api.js';
+import { avisaErro } from '../../erroDeForm.js';
 import { brl, centavos, reais } from '../../orcamento.js';
 import CampoFoto from './CampoFoto.vue';
 import { custoTotal, ETAPAS, FORMATOS, GENEROS, ORIGENS, TRILHAS, UFS } from '../../palestrantes.js';
@@ -70,22 +71,10 @@ function fecha() {
   emit('fechar');
 }
 
-// Erro de campo vira marca no próprio campo, aviso no topo e rolagem até o primeiro;
-// sem campo (rede, 500), a mensagem vai no topo do formulário.
-async function mostraErro(e) {
-  erros.value = e.erros ?? {};
-  const campo = Object.keys(erros.value)[0];
-  erroGeral.value = campo ? '' : e.message;
-
-  toast.add({
-    severity: 'error',
-    summary: campo ? 'Revise o formulário' : 'Não deu para salvar',
-    detail: campo ? erros.value[campo][0] : e.message,
-    life: 7000,
-  });
-
-  await nextTick();
-  document.querySelector('#form-palestrante .campo__erro, #form-palestrante .p-message')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+function mostraErro(e) {
+  const resultado = avisaErro(toast, e, 'form-palestrante');
+  erros.value = resultado.erros;
+  erroGeral.value = resultado.geral;
 }
 
 async function salva() {
@@ -299,19 +288,19 @@ async function exclui() {
       <div class="campos-duplos">
         <div class="campo">
           <label for="p-cache">Cachê</label>
-          <InputNumber v-model="campos.cache" input-id="p-cache" mode="currency" currency="BRL" locale="pt-BR" :min="0" :invalid="Boolean(erros.cache_centavos)" />
+          <InputNumber v-model="campos.cache" input-id="p-cache" mode="currency" currency="BRL" locale="pt-BR" :min="0" :max="20000000" :invalid="Boolean(erros.cache_centavos)" />
           <span v-if="erros.cache_centavos" class="campo__erro">{{ erros.cache_centavos[0] }}</span>
         </div>
         <div class="campo">
           <label for="p-deslocamento">Deslocamento</label>
-          <InputNumber v-model="campos.deslocamento" input-id="p-deslocamento" mode="currency" currency="BRL" locale="pt-BR" :min="0" :invalid="Boolean(erros.deslocamento_centavos)" />
+          <InputNumber v-model="campos.deslocamento" input-id="p-deslocamento" mode="currency" currency="BRL" locale="pt-BR" :min="0" :max="20000000" :invalid="Boolean(erros.deslocamento_centavos)" />
           <span v-if="erros.deslocamento_centavos" class="campo__erro">{{ erros.deslocamento_centavos[0] }}</span>
         </div>
       </div>
       <div class="campos-duplos">
         <div class="campo">
           <label for="p-hospedagem">Hospedagem</label>
-          <InputNumber v-model="campos.hospedagem" input-id="p-hospedagem" mode="currency" currency="BRL" locale="pt-BR" :min="0" :invalid="Boolean(erros.hospedagem_centavos)" />
+          <InputNumber v-model="campos.hospedagem" input-id="p-hospedagem" mode="currency" currency="BRL" locale="pt-BR" :min="0" :max="20000000" :invalid="Boolean(erros.hospedagem_centavos)" />
           <span v-if="erros.hospedagem_centavos" class="campo__erro">{{ erros.hospedagem_centavos[0] }}</span>
         </div>
         <div class="campo">

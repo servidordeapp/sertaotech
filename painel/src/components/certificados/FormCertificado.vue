@@ -11,6 +11,7 @@ import SelectButton from 'primevue/selectbutton';
 import Tag from 'primevue/tag';
 import { useToast } from 'primevue/usetoast';
 import { api } from '../../api.js';
+import { avisaErro } from '../../erroDeForm.js';
 import { TIPOS } from '../../certificados.js';
 
 /**
@@ -113,12 +114,22 @@ function corpo() {
   return { ...dados, participante_id: participante.value?.id };
 }
 
+function mostraErro(e) {
+  const resultado = avisaErro(toast, e, 'form-certificado');
+  erros.value = resultado.erros;
+  erroGeral.value = resultado.geral;
+
+  // Erro de item da lista (atividades.0) aparece junto do campo da lista.
+  const deAtividades = Object.entries(erros.value).find(([chave]) => chave.startsWith('atividades'));
+  if (deAtividades) erros.value.atividades = deAtividades[1];
+}
+
 async function salva() {
   erros.value = {};
   erroGeral.value = '';
 
   if (!props.item && modo.value === 'ingresso' && !participante.value) {
-    erros.value.participante_id = ['Escolha a pessoa na busca.'];
+    mostraErro({ erros: { participante_id: ['Escolha a pessoa na busca.'] } });
     return;
   }
 
@@ -133,11 +144,7 @@ async function salva() {
     emit('salvo');
     fecha();
   } catch (e) {
-    erros.value = e.erros ?? {};
-    // Erro de item da lista (atividades.0) aparece junto do campo da lista.
-    const deAtividades = Object.entries(erros.value).find(([chave]) => chave.startsWith('atividades'));
-    if (deAtividades) erros.value.atividades = deAtividades[1];
-    erroGeral.value = Object.keys(erros.value).length ? '' : e.message;
+    mostraErro(e);
   } finally {
     salvando.value = false;
   }

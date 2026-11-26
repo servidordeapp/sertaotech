@@ -8,6 +8,7 @@ import Message from 'primevue/message';
 import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import { api, enviaArquivo } from '../../api.js';
+import { avisaErro } from '../../erroDeForm.js';
 import { brl, centavos, COTAS, ETAPAS, reais } from '../../orcamento.js';
 import CampoAnexo from './CampoAnexo.vue';
 
@@ -65,6 +66,12 @@ function aoTrocarCota() {
   if (kit.value) campos.valor = kit.value.valor;
 }
 
+function mostraErro(e) {
+  const resultado = avisaErro(toast, e, 'form-receita');
+  erros.value = resultado.erros;
+  erroGeral.value = resultado.geral;
+}
+
 function fecha() {
   aberto.value = false;
   emit('fechar');
@@ -77,7 +84,10 @@ async function salva(criarOutra = false) {
   if (!campos.patrocinador.trim()) erros.value.patrocinador = ['Informe o patrocinador.'];
   if (!campos.cota?.trim()) erros.value.cota = ['Informe a cota.'];
   if (campos.valor === null) erros.value.valor_centavos = ['Informe o valor.'];
-  if (Object.keys(erros.value).length) return;
+  if (Object.keys(erros.value).length) {
+    mostraErro({ erros: erros.value });
+    return;
+  }
 
   salvando.value = true;
 
@@ -113,8 +123,7 @@ async function salva(criarOutra = false) {
       fecha();
     }
   } catch (e) {
-    erros.value = e.erros ?? {};
-    erroGeral.value = Object.keys(erros.value).length ? '' : e.message;
+    mostraErro(e);
     // Falhou só o upload: o lançamento já existe e a lista de trás precisa mostrar.
     if (atual.value && !props.item) emit('salvo');
   } finally {
@@ -131,7 +140,7 @@ async function exclui() {
     emit('salvo');
     fecha();
   } catch (e) {
-    erroGeral.value = e.message;
+    mostraErro(e);
   } finally {
     salvando.value = false;
   }
@@ -159,7 +168,7 @@ function aoRemoverAnexo() {
 
       <div class="campo">
         <label for="receita-patrocinador">Patrocinador</label>
-        <InputText id="receita-patrocinador" v-model="campos.patrocinador" placeholder="Nome da empresa" :invalid="Boolean(erros.patrocinador)" autofocus />
+        <InputText id="receita-patrocinador" v-model="campos.patrocinador" placeholder="Nome da empresa" maxlength="160" :invalid="Boolean(erros.patrocinador)" autofocus />
         <span v-if="erros.patrocinador" class="campo__erro">{{ erros.patrocinador[0] }}</span>
       </div>
 
@@ -188,6 +197,7 @@ function aoRemoverAnexo() {
             currency="BRL"
             locale="pt-BR"
             :min="0"
+            :max="20000000"
             :invalid="Boolean(erros.valor_centavos)"
           />
           <span v-if="erros.valor_centavos" class="campo__erro">{{ erros.valor_centavos[0] }}</span>
@@ -198,18 +208,21 @@ function aoRemoverAnexo() {
       <div class="campos-duplos">
         <div class="campo">
           <label for="receita-etapa">Etapa do funil</label>
-          <Select v-model="campos.status" input-id="receita-etapa" :options="ETAPAS" option-label="rotulo" option-value="valor" />
+          <Select v-model="campos.status" input-id="receita-etapa" :options="ETAPAS" option-label="rotulo" option-value="valor" :invalid="Boolean(erros.status)" />
+          <span v-if="erros.status" class="campo__erro">{{ erros.status[0] }}</span>
         </div>
 
         <div class="campo">
           <label for="receita-previsto">Pagamento previsto</label>
-          <InputText id="receita-previsto" v-model="campos.pagamento_previsto" type="date" />
+          <InputText id="receita-previsto" v-model="campos.pagamento_previsto" type="date" :invalid="Boolean(erros.pagamento_previsto)" />
+          <span v-if="erros.pagamento_previsto" class="campo__erro">{{ erros.pagamento_previsto[0] }}</span>
         </div>
       </div>
 
       <div v-if="campos.status === 'pago'" class="campo">
         <label for="receita-recebido">Recebido em</label>
-        <InputText id="receita-recebido" v-model="campos.recebido_em" type="date" />
+        <InputText id="receita-recebido" v-model="campos.recebido_em" type="date" :invalid="Boolean(erros.recebido_em)" />
+        <span v-if="erros.recebido_em" class="campo__erro">{{ erros.recebido_em[0] }}</span>
         <span class="campo__ajuda">Em branco, vale a data de hoje.</span>
       </div>
 
