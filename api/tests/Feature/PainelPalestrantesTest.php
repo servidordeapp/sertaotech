@@ -27,6 +27,18 @@ function palestrante(array $campos = [], int $ano = 2027): Palestrante
     ]);
 }
 
+/**
+ * PNG de 1x1 pixel. `UploadedFile::fake()->image()` exige a extensão GD, que a
+ * imagem Docker da api não tem; o validador `mimes` olha o conteúdo, não o nome.
+ */
+function imagemFalsa(string $nome): UploadedFile
+{
+    return UploadedFile::fake()->createWithContent(
+        $nome,
+        (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==', true),
+    );
+}
+
 test('quem vê o funil de palestrantes', function (string $papel, int $status) {
     $this->actingAs(User::factory()->papel($papel)->create());
 
@@ -164,18 +176,18 @@ describe('foto', function () {
         Storage::fake('s3', ['url' => 'https://arquivos.test']);
     });
 
-    test('vai para a pasta artistas/{ano} do bucket, e nada fica no disco do servidor', function () {
+    test('vai para a pasta pessoas/ do bucket, e nada fica no disco do servidor', function () {
         Storage::fake('local');
         Storage::fake('public');
         $p = palestrante();
 
         $resposta = $this->actingAs(User::factory()->papel('curadoria')->create())
-            ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('ana.jpg')], ['Accept' => 'application/json'])
+            ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa('ana.jpg')], ['Accept' => 'application/json'])
             ->assertOk();
 
         $caminho = (string) $p->fresh()?->foto_caminho;
 
-        expect($caminho)->toStartWith('artistas/2027/')
+        expect($caminho)->toStartWith('pessoas/')
             ->and(Storage::disk('s3')->allFiles())->toBe([$caminho])
             ->and(Storage::disk('local')->allFiles())->toBe([])
             ->and(Storage::disk('public')->allFiles())->toBe([])
@@ -183,14 +195,14 @@ describe('foto', function () {
             ->and($resposta->json('data'))->not->toHaveKey('foto_caminho');
     });
 
-    test('a foto de uma edição passada vai para a pasta dela', function () {
+    test('a foto de uma edição passada também vai para a pasta pessoas/', function () {
         $p = palestrante([], 2026);
 
         $this->actingAs(User::factory()->create())
-            ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('a.png')], ['Accept' => 'application/json'])
+            ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa('a.png')], ['Accept' => 'application/json'])
             ->assertOk();
 
-        expect($p->fresh()?->foto_caminho)->toStartWith('artistas/2026/');
+        expect($p->fresh()?->foto_caminho)->toStartWith('pessoas/');
     });
 
     test('a foto nova substitui a antiga', function () {
@@ -198,7 +210,7 @@ describe('foto', function () {
         $this->actingAs(User::factory()->create());
 
         foreach (['a.jpg', 'b.webp'] as $nome) {
-            $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image($nome)], ['Accept' => 'application/json'])->assertOk();
+            $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa($nome)], ['Accept' => 'application/json'])->assertOk();
         }
 
         expect(Storage::disk('s3')->allFiles())->toHaveCount(1);
@@ -215,13 +227,13 @@ describe('foto', function () {
     })->with([
         'pdf'    => fn () => UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'),
         'svg'    => fn () => UploadedFile::fake()->create('a.svg', 1, 'image/svg+xml'),
-        'grande' => fn () => UploadedFile::fake()->image('a.jpg')->size(6000),
+        'grande' => fn () => imagemFalsa('a.jpg')->size(6000),
     ]);
 
     test('comercial não sobe foto, e edição encerrada é só leitura para a curadoria', function () {
         $p       = palestrante();
         $passada = palestrante(['email' => 'b@ex.com'], 2026);
-        $envio   = fn (int $id) => $this->post("/api/painel/palestrantes/{$id}/foto", ['arquivo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json']);
+        $envio   = fn (int $id) => $this->post("/api/painel/palestrantes/{$id}/foto", ['arquivo' => imagemFalsa('a.jpg')], ['Accept' => 'application/json']);
 
         $this->actingAs(User::factory()->papel('comercial')->create());
         $envio($p->id)->assertForbidden();
@@ -233,7 +245,7 @@ describe('foto', function () {
     test('remover e apagar o palestrante tiram a foto do bucket', function () {
         $p = palestrante();
         $this->actingAs(User::factory()->create());
-        $envio = fn () => $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])->assertOk();
+        $envio = fn () => $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa('a.jpg')], ['Accept' => 'application/json'])->assertOk();
 
         $envio();
         $this->deleteJson("/api/painel/palestrantes/{$p->id}/foto")->assertOk()->assertJsonPath('data.foto_url', null);
@@ -247,7 +259,7 @@ describe('foto', function () {
     test('LGPD: anonimizar apaga a foto', function () {
         $p = palestrante();
         $this->actingAs(User::factory()->create());
-        $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => UploadedFile::fake()->image('a.jpg')], ['Accept' => 'application/json'])->assertOk();
+        $this->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa('a.jpg')], ['Accept' => 'application/json'])->assertOk();
 
         $this->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com'])->assertOk();
 

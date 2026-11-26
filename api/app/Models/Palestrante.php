@@ -63,15 +63,15 @@ class Palestrante extends Model
         ];
     }
 
-    /** Pasta das fotos no bucket de arquivos (disco `s3`): `artistas/{ano}/…`. */
-    public const PASTA_DE_FOTOS = 'artistas';
+    /** Pasta das fotos no bucket de arquivos (disco `s3`): `pessoas/…`. A foto é da pessoa, não da edição. */
+    public const PASTA_DE_FOTOS = 'pessoas';
 
     private const DISCO_DE_FOTOS = 's3';
 
-    /** Guarda a foto na pasta da edição e apaga a anterior. */
+    /** Guarda a foto na pasta de pessoas e apaga a anterior. */
     public function guardaFoto(UploadedFile $arquivo): void
     {
-        $caminho = $arquivo->store(self::PASTA_DE_FOTOS.'/'.$this->edicao->ano, self::DISCO_DE_FOTOS);
+        $caminho = $arquivo->store(self::PASTA_DE_FOTOS, self::DISCO_DE_FOTOS);
         abort_if($caminho === false, 500, 'Não deu para guardar a foto.');
 
         $anterior = $this->foto_caminho;

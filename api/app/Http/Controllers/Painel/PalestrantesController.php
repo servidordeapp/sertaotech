@@ -95,7 +95,7 @@ class PalestrantesController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** Foto do palestrante, em `artistas/{ano}` no bucket de arquivos. Sem SVG: é imagem que o navegador abre. */
+    /** Foto do palestrante, em `pessoas/` no bucket de arquivos. Sem SVG: é imagem que o navegador abre. */
     public function anexarFoto(Request $request, Palestrante $palestrante): PalestranteResource
     {
         $this->garanteEditavel($request, $palestrante->edicao);
