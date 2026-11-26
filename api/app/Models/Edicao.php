@@ -36,6 +36,12 @@ class Edicao extends Model
         return $this->hasMany(Despesa::class);
     }
 
+    /** @return HasMany<Palestrante, $this> */
+    public function palestrantes(): HasMany
+    {
+        return $this->hasMany(Palestrante::class);
+    }
+
     /** A atual é a de maior ano; edição nova entra por migration, quando o ciclo virar. */
     public function ehAtual(): bool
     {

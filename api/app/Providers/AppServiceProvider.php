@@ -43,6 +43,9 @@ class AppServiceProvider extends ServiceProvider
         // Feedback fica com quem cuida do patrocinador. Depoimento pode trazer nome e cargo.
         Gate::define('painel-feedbacks', fn (User $usuario): bool => in_array('patrocinador', $usuario->tiposVisiveis(), true));
 
+        // Cachê e contato de palestrante ficam com a curadoria; o comercial não vê.
+        Gate::define('painel-palestrantes', fn (User $usuario): bool => in_array($usuario->papel, ['admin', 'curadoria'], true));
+
         RateLimiter::for('smtp', fn () => Limit::perDay(config()->integer('mail.limite_diario')));
 
         // O aviso de certificado é um disparo grande de uma vez: fica com o teto

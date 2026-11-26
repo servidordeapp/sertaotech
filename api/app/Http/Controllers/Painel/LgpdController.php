@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Models\Auditoria;
 use App\Models\Certificado;
+use App\Models\Palestrante;
 use App\Models\Participante;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +32,7 @@ class LgpdController extends Controller
             'email'         => $email,
             'inscricoes'    => WaitlistEntry::query()->where('email', $email)->get(),
             'participantes' => Participante::query()->where('email', $email)->get(),
+            'palestrantes'  => Palestrante::query()->where('email', $email)->get(),
             // A tela avisa antes de excluir: o certificado emitido sai da página
             // de validação, e a pessoa precisa guardar o PDF.
             'certificados' => Certificado::query()->with('edicao')->where('email', $email)->orderBy('id')->get()
@@ -92,6 +94,27 @@ class LgpdController extends Controller
                 ]);
             }
 
+            $palestrantes = Palestrante::query()->where('email', $email)->get();
+
+            foreach ($palestrantes as $palestrante) {
+                $palestrante->update([
+                    'nome'                => WaitlistEntry::ANONIMO,
+                    'email'               => sprintf('%s+p%d@anonimizado.invalid', WaitlistEntry::ANONIMO, $palestrante->id),
+                    'whatsapp'            => null,
+                    'linkedin'            => null,
+                    'empresa'             => null,
+                    'cargo'               => null,
+                    'cidade'              => null,
+                    'minibio'             => null,
+                    'restricao_alimentar' => null,
+                    'acessibilidade'      => null,
+                    'anotacoes'           => null,
+                    // Etapa, trilha, formato, gênero, UF e valores ficam: sem
+                    // identificar ninguém, mantêm o custo e o recorte da edição.
+                    'anonimizado_em' => now(),
+                ]);
+            }
+
             // Rascunho ainda não é documento: sai inteiro. Emitido é cancelado:
             // nome, e-mail e PDF saem; código e hash ficam, sem dado pessoal, e o
             // validador responde "cancelado a pedido do titular".
@@ -135,6 +158,7 @@ class LgpdController extends Controller
             return [
                 'inscricoes'    => $inscricoes->count(),
                 'participantes' => $participantes->count(),
+                'palestrantes'  => $palestrantes->count(),
                 'certificados'  => $certificados->count(),
                 'emails'        => $emails,
             ];

@@ -133,6 +133,7 @@ body {
 .p-tag.tag-funil-4 { background: var(--funnel-4-bg); color: var(--funnel-4-fg); }
 .p-tag.tag-funil-5 { background: var(--funnel-5-bg); color: var(--funnel-5-fg); }
 .p-tag.tag-funil-6 { background: var(--funnel-6-bg); color: var(--funnel-6-fg); }
+.p-tag.tag-funil-saida { background: var(--sand-200); color: var(--espresso-700); }
 
 .p-tag.tag-despesa-planejado { background: var(--expense-planned-bg); color: var(--expense-planned-fg); }
 .p-tag.tag-despesa-comprometido { background: var(--expense-committed-bg); color: var(--expense-committed-fg); }

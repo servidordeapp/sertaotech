@@ -9,6 +9,7 @@ import Feedbacks from './views/Feedbacks.vue';
 import Lgpd from './views/Lgpd.vue';
 import Metricas from './views/Metricas.vue';
 import Orcamento from './views/Orcamento.vue';
+import Palestrantes from './views/Palestrantes.vue';
 import Participantes from './views/Participantes.vue';
 
 const COM_INSCRICOES = ['admin', 'comercial', 'curadoria'];
@@ -35,6 +36,12 @@ export const router = createRouter({
       name: 'certificados',
       component: Certificados,
       meta: { papeis: ['admin'], porEdicao: true, edicaoEncerrada: true },
+    },
+    {
+      path: '/palestrantes',
+      name: 'palestrantes',
+      component: Palestrantes,
+      meta: { papeis: ['admin', 'curadoria'], porEdicao: true },
     },
     { path: '/metricas', name: 'metricas', component: Metricas, meta: { papeis: COM_INSCRICOES } },
     {

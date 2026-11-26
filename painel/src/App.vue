@@ -20,6 +20,7 @@ const GRUPOS = [
     rotulo: 'Pessoas',
     itens: [
       { nome: 'inscricoes', rotulo: 'Inscrições', icone: 'pi-users' },
+      { nome: 'palestrantes', rotulo: 'Palestrantes', icone: 'pi-microphone' },
       { nome: 'participantes', rotulo: 'Participantes', icone: 'pi-id-card' },
       { nome: 'certificados', rotulo: 'Certificados', icone: 'pi-verified' },
       { nome: 'emails', rotulo: 'E-mails', icone: 'pi-envelope' },
@@ -44,7 +45,7 @@ const GRUPOS = [
 const ABAS_NO_CELULAR = {
   admin: ['inscricoes', 'metricas', 'orcamento', 'apresentacoes'],
   comercial: ['inscricoes', 'orcamento', 'apresentacoes', 'metricas'],
-  curadoria: ['inscricoes', 'apresentacoes', 'metricas'],
+  curadoria: ['inscricoes', 'palestrantes', 'apresentacoes', 'metricas'],
   financeiro: ['orcamento', 'apresentacoes'],
 };
 

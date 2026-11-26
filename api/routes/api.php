@@ -13,6 +13,7 @@ use App\Http\Controllers\Painel\FeedbacksController;
 use App\Http\Controllers\Painel\InscricoesController;
 use App\Http\Controllers\Painel\LgpdController;
 use App\Http\Controllers\Painel\MetricasController;
+use App\Http\Controllers\Painel\PalestrantesController;
 use App\Http\Controllers\Painel\ParticipantesController;
 use App\Http\Controllers\Painel\ReceitasController;
 use App\Http\Controllers\Painel\ResumoOrcamentoController;
@@ -82,6 +83,14 @@ Route::prefix('painel')->group(function (): void {
             Route::post('despesas/{despesa}/anexo', [DespesasController::class, 'anexar']);
             Route::get('despesas/{despesa}/anexo', [DespesasController::class, 'baixarAnexo']);
             Route::delete('despesas/{despesa}/anexo', [DespesasController::class, 'removerAnexo']);
+        });
+
+        Route::middleware('can:painel-palestrantes')->group(function (): void {
+            Route::get('palestrantes/{edicao:ano}', [PalestrantesController::class, 'index']);
+            Route::post('palestrantes/{edicao:ano}', [PalestrantesController::class, 'store']);
+            Route::get('palestrantes/{edicao:ano}/lista-de-espera', [PalestrantesController::class, 'listaDeEspera']);
+            Route::patch('palestrantes/{palestrante}', [PalestrantesController::class, 'update']);
+            Route::delete('palestrantes/{palestrante}', [PalestrantesController::class, 'destroy']);
         });
 
         Route::middleware('can:painel-admin')->group(function (): void {
