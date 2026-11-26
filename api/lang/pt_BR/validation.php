@@ -262,6 +262,7 @@ return [
         'anotacoes'             => 'anotações',
         'status'                => 'etapa',
         'arquivo'               => 'arquivo',
+        'responsavel_id'        => 'responsável',
     ],
 
 ];

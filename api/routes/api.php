@@ -86,6 +86,8 @@ Route::prefix('painel')->group(function (): void {
         });
 
         Route::middleware('can:painel-palestrantes')->group(function (): void {
+            // Antes de `palestrantes/{edicao:ano}`, que casaria "responsaveis" como ano.
+            Route::get('palestrantes/responsaveis', [PalestrantesController::class, 'responsaveis']);
             Route::get('palestrantes/{edicao:ano}', [PalestrantesController::class, 'index']);
             Route::post('palestrantes/{edicao:ano}', [PalestrantesController::class, 'store']);
             Route::get('palestrantes/{edicao:ano}/lista-de-espera', [PalestrantesController::class, 'listaDeEspera']);

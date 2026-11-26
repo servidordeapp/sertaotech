@@ -45,7 +45,7 @@ quem tranca é a api — as rotas estão atrás de `can:painel-admin` e responde
 | `/feedback` | Respostas do formulário de feedback de patrocinador, com empresas que responderam, nota média, NPS e quem quer voltar. `admin` e `comercial` |
 | `/apresentacoes` | Decks, relatórios e impressos do site, por edição. Lista fixa em `src/materiais.js`; as URLs são públicas (ver `docs/MELHORIAS-FUTURAS.md`) |
 | `/orcamento` | Receitas em funil, despesas, saldo e comparativo por edição. `admin` e `financeiro` veem tudo; `comercial`, só as receitas |
-| `/palestrantes` | Funil de palestrantes e ministrantes: contato, UF, gênero, trilha, cachê, deslocamento e hospedagem. `admin` e `curadoria` |
+| `/palestrantes` | Funil de palestrantes e ministrantes: contato, responsável, UF, gênero, trilha, foto, cachê, deslocamento e hospedagem. `admin` e `curadoria` |
 
 Inscrições e métricas ainda não têm edição: `waitlist_entries` é uma lista só, e por
 isso o seletor do topo só aparece em Participantes, Feedback, Apresentações e Orçamento.

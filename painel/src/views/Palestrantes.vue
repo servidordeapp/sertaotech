@@ -36,14 +36,15 @@ async function carrega() {
   erro.value = null;
 
   try {
-    const [palestrantes, listaDeEspera] = await Promise.all([
+    const [palestrantes, listaDeEspera, responsaveis] = await Promise.all([
       api(`/api/painel/palestrantes/${ano.value}`),
       api(`/api/painel/palestrantes/${ano.value}/lista-de-espera`),
+      api('/api/painel/palestrantes/responsaveis'),
     ]);
 
     if (pedido !== ultimoPedido) return;
 
-    dados.value = { palestrantes: palestrantes.data, listaDeEspera: listaDeEspera.data };
+    dados.value = { palestrantes: palestrantes.data, listaDeEspera: listaDeEspera.data, responsaveis: responsaveis.data };
   } catch (e) {
     if (pedido === ultimoPedido) erro.value = e;
   }
@@ -61,9 +62,9 @@ async function mover(palestrante, etapa) {
 
 function exportar() {
   salvaArquivo(csv(
-    ['Nome', 'E-mail', 'WhatsApp', 'Empresa', 'Cidade', 'UF', 'Gênero', 'Trilha', 'Formato', 'Título', 'Etapa', 'Próximo contato', 'Cachê', 'Deslocamento', 'Hospedagem', 'Noites', 'Custo total'],
+    ['Nome', 'Responsável', 'E-mail', 'WhatsApp', 'Empresa', 'Cidade', 'UF', 'Gênero', 'Trilha', 'Formato', 'Título', 'Etapa', 'Próximo contato', 'Cachê', 'Deslocamento', 'Hospedagem', 'Noites', 'Custo total'],
     dados.value.palestrantes.map((p) => [
-      p.nome, p.email, p.whatsapp, p.empresa, p.cidade, p.uf, rotulo(GENEROS, p.genero), rotulo(TRILHAS, p.trilha), rotulo(FORMATOS, p.formato),
+      p.nome, dados.value.responsaveis.find((r) => r.id === p.responsavel_id)?.nome ?? '', p.email, p.whatsapp, p.empresa, p.cidade, p.uf, rotulo(GENEROS, p.genero), rotulo(TRILHAS, p.trilha), rotulo(FORMATOS, p.formato),
       p.titulo_proposta, rotulo(ETAPAS, p.status), p.proximo_contato ? dia(p.proximo_contato) : '',
       valorCsv(p.cache_centavos), valorCsv(p.deslocamento_centavos), valorCsv(p.hospedagem_centavos), p.noites, valorCsv(custoTotal(p)),
     ]),
@@ -104,6 +105,7 @@ watch(ano, () => {
       <Funil
         :palestrantes="dados.palestrantes"
         :lista-de-espera="dados.listaDeEspera"
+        :responsaveis="dados.responsaveis"
         :editavel="editavel"
         :hoje="hoje"
         @editar="form = { item: $event }"
@@ -115,6 +117,7 @@ watch(ano, () => {
     <FormPalestrante
       v-if="form"
       :ano="ano"
+      :responsaveis="dados?.responsaveis ?? []"
       :item="form.item"
       :candidato="form.candidato"
       @fechar="form = null"

@@ -10,6 +10,7 @@ import TagFunil from '../orcamento/TagFunil.vue';
 const props = defineProps({
   palestrantes: { type: Array, required: true },
   listaDeEspera: { type: Array, required: true },
+  responsaveis: { type: Array, required: true },
   editavel: { type: Boolean, required: true },
   hoje: { type: String, required: true },
 });
@@ -43,6 +44,8 @@ function abreMenu(evento, palestrante) {
   alvo.value = palestrante;
   menu.value.toggle(evento);
 }
+
+const responsavel = (p) => props.responsaveis.find((r) => r.id === p.responsavel_id)?.nome;
 
 const atrasado = (p) => p.proximo_contato && p.proximo_contato < props.hoje && !['palestrou', 'recusou', 'cancelou'].includes(p.status);
 </script>
@@ -125,6 +128,7 @@ const atrasado = (p) => p.proximo_contato && p.proximo_contato < props.hoje && !
             <i class="pi pi-calendar" />
             Falar em {{ dia(p.proximo_contato) }}<span v-if="atrasado(p)"> (atrasado)</span>
           </div>
+          <div v-if="responsavel(p)" class="ficha__data"><i class="pi pi-user" />{{ responsavel(p) }}</div>
           <div v-if="p.uf" class="ficha__data"><i class="pi pi-map-marker" />{{ p.cidade ? `${p.cidade}/${p.uf}` : p.uf }}</div>
         </article>
 

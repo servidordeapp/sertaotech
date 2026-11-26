@@ -18,6 +18,7 @@ class PalestranteResource extends JsonResource
             'id'                    => $this->id,
             'waitlist_entry_id'     => $this->waitlist_entry_id,
             'origem'                => $this->origem,
+            'responsavel_id'        => $this->responsavel_id,
             'nome'                  => $this->nome,
             'email'                 => $this->email,
             'whatsapp'              => $this->whatsapp,

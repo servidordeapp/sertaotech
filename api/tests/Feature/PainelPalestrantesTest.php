@@ -32,6 +32,7 @@ test('quem vê o funil de palestrantes', function (string $papel, int $status) {
 
     $this->getJson('/api/painel/palestrantes/2027')->assertStatus($status);
     $this->getJson('/api/painel/palestrantes/2027/lista-de-espera')->assertStatus($status);
+    $this->getJson('/api/painel/palestrantes/responsaveis')->assertStatus($status);
 })->with([
     'admin'      => ['admin', 200],
     'curadoria'  => ['curadoria', 200],
@@ -252,5 +253,60 @@ describe('foto', function () {
 
         expect(Storage::disk('s3')->allFiles())->toBe([])
             ->and($p->fresh()?->foto_caminho)->toBeNull();
+    });
+});
+
+describe('responsável', function () {
+    test('só admin e curadoria aparecem como opção, em ordem de nome', function () {
+        User::factory()->papel('curadoria')->create(['name' => 'Bia']);
+        User::factory()->papel('comercial')->create(['name' => 'Caio']);
+        User::factory()->papel('financeiro')->create(['name' => 'Dani']);
+        $ana = User::factory()->create(['name' => 'Ana']);
+
+        $resposta = $this->actingAs($ana)->getJson('/api/painel/palestrantes/responsaveis')->assertOk();
+
+        expect(collect($resposta->json('data'))->pluck('nome')->all())->toBe(['Ana', 'Bia']);
+    });
+
+    test('quem cadastra fica como responsável, a menos que escolha outro ou ninguém', function () {
+        $ana = User::factory()->papel('curadoria')->create();
+        $bia = User::factory()->create();
+        $this->actingAs($ana);
+
+        $this->postJson('/api/painel/palestrantes/2027', ['nome' => 'A', 'email' => 'a@ex.com'])
+            ->assertCreated()->assertJsonPath('data.responsavel_id', $ana->id);
+
+        $this->postJson('/api/painel/palestrantes/2027', ['nome' => 'B', 'email' => 'b@ex.com', 'responsavel_id' => $bia->id])
+            ->assertCreated()->assertJsonPath('data.responsavel_id', $bia->id);
+
+        $this->postJson('/api/painel/palestrantes/2027', ['nome' => 'C', 'email' => 'c@ex.com', 'responsavel_id' => null])
+            ->assertCreated()->assertJsonPath('data.responsavel_id', null);
+    });
+
+    test('troca e limpa o responsável; comercial e usuário inexistente não passam', function () {
+        $p   = palestrante();
+        $bia = User::factory()->papel('curadoria')->create();
+        $this->actingAs(User::factory()->create());
+
+        $this->patchJson("/api/painel/palestrantes/{$p->id}", ['responsavel_id' => $bia->id])
+            ->assertOk()->assertJsonPath('data.responsavel_id', $bia->id);
+
+        $this->patchJson("/api/painel/palestrantes/{$p->id}", ['responsavel_id' => null])
+            ->assertOk()->assertJsonPath('data.responsavel_id', null);
+
+        $comercial = User::factory()->papel('comercial')->create();
+        foreach ([$comercial->id, 99999] as $invalido) {
+            $this->patchJson("/api/painel/palestrantes/{$p->id}", ['responsavel_id' => $invalido])
+                ->assertUnprocessable()->assertJsonValidationErrors('responsavel_id');
+        }
+    });
+
+    test('apagar o usuário deixa a ficha, sem responsável', function () {
+        $bia = User::factory()->papel('curadoria')->create();
+        $p   = palestrante(['responsavel_id' => $bia->id]);
+
+        $bia->delete();
+
+        expect($p->fresh()?->responsavel_id)->toBeNull();
     });
 });

@@ -99,6 +99,9 @@ class Palestrante extends Model
         return $this->foto_caminho === null ? null : Storage::disk(self::DISCO_DE_FOTOS)->url($this->foto_caminho);
     }
 
+    /** Papéis do painel que enxergam o funil: só eles podem ser responsáveis. */
+    public const PAPEIS_DO_FUNIL = ['admin', 'curadoria'];
+
     /** @return BelongsTo<Edicao, $this> */
     public function edicao(): BelongsTo
     {

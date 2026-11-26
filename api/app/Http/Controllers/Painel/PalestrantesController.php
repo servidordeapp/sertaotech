@@ -24,6 +24,18 @@ class PalestrantesController extends Controller
         return PalestranteResource::collection($edicao->palestrantes()->orderBy('nome')->get());
     }
 
+    /** Quem pode ser responsável por uma ficha: os papéis que enxergam o funil. */
+    public function responsaveis(): JsonResponse
+    {
+        $usuarios = User::query()
+            ->whereIn('papel', Palestrante::PAPEIS_DO_FUNIL)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (User $usuario): array => ['id' => $usuario->id, 'nome' => $usuario->name]);
+
+        return response()->json(['data' => $usuarios]);
+    }
+
     public function store(Request $request, Edicao $edicao): JsonResponse
     {
         $this->garanteEditavel($request, $edicao);
@@ -40,6 +52,13 @@ class PalestrantesController extends Controller
             'origem' => ['sometimes', Rule::in(Palestrante::ORIGENS)],
             ...$this->regras('required', $edicao),
         ]);
+
+        // Sem responsável informado, quem cadastra cuida da ficha. Null explícito é "sem responsável".
+        if (! array_key_exists('responsavel_id', $dados)) {
+            /** @var User $usuario */
+            $usuario                 = $request->user();
+            $dados['responsavel_id'] = $usuario->id;
+        }
 
         $palestrante = $edicao->palestrantes()->create($this->normaliza($dados));
 
@@ -162,6 +181,7 @@ class PalestrantesController extends Controller
             'formato'               => ['sometimes', 'nullable', Rule::in(Palestrante::FORMATOS)],
             'titulo_proposta'       => ['sometimes', 'nullable', 'string', 'max:200'],
             'resumo'                => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'responsavel_id'        => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereIn('papel', Palestrante::PAPEIS_DO_FUNIL)],
             'status'                => ['sometimes', Rule::in([...Palestrante::ETAPAS, ...Palestrante::SAIDAS])],
             'motivo_saida'          => ['sometimes', 'nullable', 'string', 'max:255'],
             'proximo_contato'       => ['sometimes', 'nullable', 'date_format:Y-m-d'],

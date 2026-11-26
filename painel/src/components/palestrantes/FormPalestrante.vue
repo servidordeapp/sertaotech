@@ -18,6 +18,7 @@ import { custoTotal, ETAPAS, FORMATOS, GENEROS, ORIGENS, TRILHAS, UFS } from '..
 const props = defineProps({
   ano: { type: Number, required: true },
   item: { type: Object, default: null },
+  responsaveis: { type: Array, default: () => [] },
   // Quem veio da lista de espera: já chega com nome, contato e tema.
   candidato: { type: Object, default: null },
 });
@@ -44,6 +45,8 @@ const campos = reactive(props.item ? {
   empresa: '', cargo: '', cidade: '', uf: null, genero: 'nao_informado', minibio: '',
   trilha: null, formato: null, resumo: '',
   status: 'prospeccao', motivo_saida: '', proximo_contato: '',
+  // Sem valor, a api põe quem está cadastrando; escolher e limpar (null) é "sem responsável".
+  responsavel_id: undefined,
   cache: 0, deslocamento: 0, hospedagem: 0, noites: 0, precisa_passagem: false,
   restricao_alimentar: '', acessibilidade: '', termo_imagem_em: '', anotacoes: '',
 });
@@ -109,6 +112,7 @@ async function salva() {
       status: campos.status,
       motivo_saida: saiu.value ? vazioParaNulo(campos.motivo_saida) : null,
       proximo_contato: campos.proximo_contato || null,
+      ...(campos.responsavel_id === undefined ? {} : { responsavel_id: campos.responsavel_id }),
       cache_centavos: centavos(campos.cache),
       deslocamento_centavos: centavos(campos.deslocamento),
       hospedagem_centavos: centavos(campos.hospedagem),
@@ -277,6 +281,20 @@ async function exclui() {
         <label for="p-motivo">Motivo</label>
         <InputText id="p-motivo" v-model="campos.motivo_saida" :invalid="Boolean(erros.motivo_saida)" maxlength="255" />
         <span v-if="erros.motivo_saida" class="campo__erro">{{ erros.motivo_saida[0] }}</span>
+      </div>
+      <div class="campo">
+        <label for="p-responsavel">Responsável</label>
+        <Select
+          v-model="campos.responsavel_id"
+          input-id="p-responsavel"
+          :options="responsaveis"
+          option-label="nome"
+          option-value="id"
+          show-clear
+          :placeholder="item ? 'Sem responsável' : 'Você, ao salvar'"
+          :invalid="Boolean(erros.responsavel_id)"
+        />
+        <span v-if="erros.responsavel_id" class="campo__erro">{{ erros.responsavel_id[0] }}</span>
       </div>
       <div class="campo">
         <label for="p-origem">Origem</label>
