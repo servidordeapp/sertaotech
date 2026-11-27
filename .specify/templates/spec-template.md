@@ -103,6 +103,9 @@
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
+> Se a feature toca dado pessoal compartilhado entre eventos, descrever aqui o que muda
+> quando houver tenants (constituição, Princípio VIII).
+
 ## Success Criteria *(mandatory)*
 
 <!--

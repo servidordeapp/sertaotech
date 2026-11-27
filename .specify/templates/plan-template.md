@@ -40,7 +40,16 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Marcar cada item como OK, N/A (com motivo) ou desvio (justificar em Complexity Tracking):
+
+- [ ] I. LGPD: tabela com dado pessoal entra no `LgpdController` e nos testes dele; consentimento com versão e data; arquivos pessoais saem do bucket na exclusão
+- [ ] II. Papéis: Gate na api; teste por papel em todo endpoint novo; nada exposto além do que o papel vê nos módulos de origem
+- [ ] III. Edições: sem "uma edição por ano"; edição atual/encerrada tratada; `Auditoria::registra`; dinheiro em centavos; cópia congelada do que foi impresso/enviado; migração do legado de ano único, se depender dele
+- [ ] IV. Qualidade: testes de feature (feliz, validação, permissão, edição fechada); Pint, PHPStan 10 e Pest; sem dependência de extensão ausente no Docker/CI
+- [ ] V. YAGNI: reutiliza o existente; sem abstração, configuração ou dependência nova sem aprovação; estrutura de pastas mantida
+- [ ] VI. Produção: migrations compatíveis com o MySQL de produção; aviso "rodar a migration X"; arquivos no disco `s3`
+- [ ] VII. Interface: textos em português (`lang/pt_BR`); erro no campo e em toast; celular e desktop
+- [ ] VIII. Multi-tenant: dono alcançável por evento → edição → registro; nada de "Sertão Tech" embutido; sem unicidade global indevida; arquivos com prefixo do dono; spec diz o que muda com tenants se houver dado pessoal compartilhado
 
 ## Project Structure
 
