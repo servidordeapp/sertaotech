@@ -8,6 +8,11 @@ prazo; cada item ganha especificação própria antes de ser construído.
 **Fora do escopo por enquanto:** venda de ingresso e checkout de pagamento. Vão
 entrar depois; o modelo de ingresso (item 2) deve nascer sem impedi-los.
 
+**Direção de longo prazo:** virar um SaaS multi-tenant, com outros produtores
+gerindo seus eventos. Hoje o único tenant é o Sertão Tech; a migração será um
+trabalho próprio, e até lá o código novo evita o que a encareceria (ver a seção
+"Multi-tenant" de [`ESPECIFICACAO-CADASTRO-UNICO.md`](ESPECIFICACAO-CADASTRO-UNICO.md)).
+
 ## Onde estamos
 
 Funis de patrocinador e de palestrante/ministrante, inscrições com lista de
@@ -77,8 +82,9 @@ elo entre eles é só o e-mail.
 ## Pendências técnicas
 
 - Remover metadados EXIF das fotos de palestrantes antes de guardar.
-- Três testes de `CertificadoPublicoTest` falham (`GetObject` com `Bucket`
-  vazio), anteriores ao funil de palestrantes.
+- Código que assume uma edição por ano (`edicoes.ano` único, rota
+  `{edicao:ano}`, "edição atual = maior ano", certificados configurados por
+  ano). O evento pode ter mais de uma edição no mesmo ano.
 - Telas novas (funil de palestrantes, barra lateral) foram validadas por build e
   testes, não por uso no navegador.
 
