@@ -5,9 +5,9 @@ declare(strict_types=1);
 use App\Models\Auditoria;
 use App\Models\CodigoDeAcesso;
 use App\Models\Participante;
+use App\Models\SessaoParticipante;
 use App\Models\User;
 use App\Models\WaitlistEntry;
-use App\Models\SessaoParticipante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
