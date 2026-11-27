@@ -221,6 +221,45 @@ isso**: um cadastro único facilita juntar tudo, e esse é justamente o risco.
 
 Linhas anonimizadas ficam sem vínculo.
 
+## Multi-tenant
+
+A plataforma vai virar um SaaS, com outros produtores gerindo seus eventos. Hoje
+há um tenant só (o Sertão Tech) e **esta funcionalidade não implementa
+multi-tenancy**: nada de `tenant_id`, escopo global ou cadastro de produtores.
+O que muda quando houver tenants, e o que já se evita agora:
+
+| Ponto | Hoje (fase 1) | Com tenants |
+|---|---|---|
+| Escopo da pessoa | Global ao sistema inteiro | Global **ao tenant**: a mesma pessoa em dois produtores são dois cadastros, sem visibilidade cruzada |
+| Unicidade do e-mail | Regra de vínculo sobre `pessoas.email` | A regra vale dentro do tenant; o mesmo e-mail em outro tenant cria outra pessoa |
+| LGPD | O Sertão Tech é o controlador | Cada tenant é controlador dos seus dados e a plataforma, operadora; exclusão e consulta valem por tenant, e o aceite de consentimento é do texto de cada tenant |
+| Papéis | `admin`, `comercial`, `curadoria`, `financeiro` globais | Papéis por tenant (a mesma pessoa pode ter papéis diferentes em tenants diferentes) |
+| Fotos | `pessoas/{arquivo}` no bucket | Prefixo derivável do dono (por exemplo `{tenant}/pessoas/`) |
+| Organizações (fase 3) | Nome normalizado único | Único dentro do tenant |
+| `pessoas:consolidar` | Percorre tudo | Roda por tenant |
+
+**O que a fase 1 faz para não encarecer a migração:**
+
+- A pessoa se liga ao evento **pelas fichas de edição** (`edicao_id`), nunca
+  direto a uma constante. Quando o tenant entrar na raiz (evento ou edição), a
+  pessoa o herda pelo caminho existente: `pessoa → ficha → edição → evento →
+  tenant`. Uma pessoa sem nenhuma ficha (só lista de espera, sem edição) é o
+  caso fraco: hoje a lista de espera não tem `edicao_id`. A especificação da
+  migração multi-tenant DEVE decidir se a lista de espera ganha o tenant
+  diretamente.
+- Nenhuma consulta de pessoa, busca ou ficha usa "todos" implícito: passam por
+  um único ponto de escopo (`Pessoa::query()` encapsulado no controller/busca),
+  onde o filtro de tenant entra depois.
+- A busca global e as perguntas de `pessoas:consolidar` não comparam e-mails
+  entre eventos de produtores diferentes (hoje não existe o caso, mas o código
+  não pode assumir que não existirá).
+- Nome do evento, textos legais e domínio nunca ficam fixos nesta
+  funcionalidade; a tela mostra o que vier da edição.
+
+**Fora do escopo desta funcionalidade:** o modelo de tenant, a migração dos
+dados existentes para o tenant do Sertão Tech, o isolamento por tenant e os
+papéis por tenant. Ficam para a especificação própria de multi-tenancy.
+
 ## Fases
 
 1. **Cadastro e vínculo:** tabelas, colunas, comando de consolidação, vínculo
@@ -239,6 +278,7 @@ patrocinou em 2027?".
 - Participantes com o mesmo e-mail e nomes diferentes vinculam à mesma pessoa, e a ficha lista os nomes.
 - Salvar o formulário do palestrante grava o perfil na pessoa.
 - Só `admin` mescla.
+- Busca e ficha não vazam pessoas de fora do escopo consultado (ponto único de escopo, onde o filtro de tenant entra depois).
 - `comercial` e `curadoria` não veem eventos de outro tipo na ficha.
 - Exclusão LGPD por pessoa anonimiza todas as fichas ligadas e **não toca**
   outra pessoa que divida o e-mail.
