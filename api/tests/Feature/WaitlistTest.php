@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Mail\InscricaoRecebida;
 use App\Mail\NovaInscricao;
+use App\Models\Pessoa;
 use App\Models\WaitlistEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -90,4 +91,19 @@ test('e-mails renderizam', function () {
         ->assertSeeInText('Ana & Cia');
 
     expect((new NovaInscricao($e))->render())->toContain('cidade: Parnaíba');
+});
+
+test('a inscrição cria a pessoa, e outra inscrição do mesmo e-mail reaproveita', function () {
+    $this->postJson('/api/lista-de-espera/participante', participante())->assertCreated();
+    $this->postJson('/api/lista-de-espera/palestrante', [
+        'nome'        => 'Ana Souza', 'email' => 'ana@ex.com', 'whatsapp' => '86999999999', 'tema' => 'PHP',
+        'experiencia' => 'Nunca palestrei', 'lgpd' => true, 'lgpd_versao' => WaitlistEntry::LGPD_VERSAO,
+    ])->assertCreated();
+
+    $pessoa = Pessoa::sole();
+
+    expect($pessoa->email)->toBe('ana@ex.com')
+        ->and($pessoa->whatsapp)->toBe('86999999999')
+        ->and($pessoa->cidade)->toBe('Parnaíba')
+        ->and(WaitlistEntry::query()->where('pessoa_id', $pessoa->id)->count())->toBe(2);
 });

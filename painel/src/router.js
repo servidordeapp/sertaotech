@@ -11,6 +11,8 @@ import Metricas from './views/Metricas.vue';
 import Orcamento from './views/Orcamento.vue';
 import Palestrantes from './views/Palestrantes.vue';
 import Participantes from './views/Participantes.vue';
+import Pessoa from './views/Pessoa.vue';
+import Pessoas from './views/Pessoas.vue';
 
 const COM_INSCRICOES = ['admin', 'comercial', 'curadoria'];
 
@@ -24,6 +26,8 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: Login, meta: { publica: true } },
+    { path: '/pessoas', name: 'pessoas', component: Pessoas, meta: { papeis: COM_INSCRICOES } },
+    { path: '/pessoas/:id(\\d+)', name: 'pessoa', component: Pessoa, meta: { papeis: COM_INSCRICOES } },
     { path: '/inscricoes', name: 'inscricoes', component: Inscricoes, meta: { papeis: COM_INSCRICOES } },
     {
       path: '/participantes',

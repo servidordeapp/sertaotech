@@ -46,6 +46,10 @@ class AppServiceProvider extends ServiceProvider
         // Cachê e contato de palestrante ficam com a curadoria; o comercial não vê.
         Gate::define('painel-palestrantes', fn (User $usuario): bool => in_array($usuario->papel, ['admin', 'curadoria'], true));
 
+        // Ficha e busca de pessoa: quem vê algum tipo de inscrição. O que cada papel
+        // enxerga dentro da ficha é filtrado por `tiposVisiveis()`. Financeiro fica de fora.
+        Gate::define('painel-pessoas', fn (User $usuario): bool => $usuario->tiposVisiveis() !== []);
+
         RateLimiter::for('smtp', fn () => Limit::perDay(config()->integer('mail.limite_diario')));
 
         // O aviso de certificado é um disparo grande de uma vez: fica com o teto

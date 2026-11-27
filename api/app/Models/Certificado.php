@@ -23,6 +23,7 @@ use LogicException;
  * vez, e o cancelamento pela LGPD, que apaga nome, e-mail e PDF e encerra tudo. A trava vale para o Eloquent; update em massa pelo query builder passa
  * por fora, então só o registro do primeiro acesso (CertificadoPublicoController::acesso) altera certificado assim.
  *
+ * @property int|null $pessoa_id
  * @property int $id
  * @property int $edicao_id
  * @property int|null $participante_id
@@ -61,6 +62,9 @@ class Certificado extends Model
     /** O que o cancelamento pela LGPD pode tocar. Código e hash ficam: não identificam ninguém. */
     private const CAMPOS_DA_LGPD = ['nome', 'email', 'pdf_caminho', 'anonimizado_em', 'updated_at'];
 
+    /** Ligar o certificado à pessoa não muda o que foi impresso: pode acontecer depois da emissão. */
+    private const CAMPOS_DO_VINCULO = ['pessoa_id', 'updated_at'];
+
     protected $guarded = [];
 
     protected $attributes = ['atividades' => '[]'];
@@ -87,6 +91,10 @@ class Certificado extends Model
 
             $alterados = array_keys($certificado->getDirty());
 
+            if (array_diff($alterados, self::CAMPOS_DO_VINCULO) === []) {
+                return;
+            }
+
             $permitido = match (true) {
                 $certificado->getOriginal('anonimizado_em') !== null => false,
                 $certificado->isDirty('anonimizado_em')              => array_diff($alterados, self::CAMPOS_DA_LGPD) === [],
@@ -104,6 +112,12 @@ class Certificado extends Model
                 throw new LogicException("Certificado #{$certificado->id} já foi emitido e não pode ser apagado.");
             }
         });
+    }
+
+    /** @return BelongsTo<Pessoa, $this> */
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class);
     }
 
     /** @return BelongsTo<Edicao, $this> */
@@ -169,6 +183,7 @@ class Certificado extends Model
                 $linhas[] = [
                     'edicao_id'       => $edicao->id,
                     'participante_id' => $participante->id,
+                    'pessoa_id'       => $participante->pessoa_id,
                     'nome'            => $participante->nome,
                     'email'           => $participante->email,
                     'tipo'            => $tipo,

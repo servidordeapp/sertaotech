@@ -13,7 +13,11 @@ use Illuminate\Support\Carbon;
 /**
  * Um ingresso aprovado em uma edição. `compareceu` é o que separa quem esteve lá de quem faltou.
  *
+ * @property int|null $pessoa_id
  * @property Carbon|null $check_in_em
+ * @property Carbon $comprado_em
+ * @property string $nome
+ * @property bool $compareceu
  * @property-read Edicao $edicao
  */
 class Participante extends Model
@@ -34,6 +38,12 @@ class Participante extends Model
             'comprado_em'    => 'datetime',
             'anonimizado_em' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<Pessoa, $this> */
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class);
     }
 
     /** @return BelongsTo<Edicao, $this> */

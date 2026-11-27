@@ -6,6 +6,7 @@ use App\Models\Auditoria;
 use App\Models\Certificado;
 use App\Models\Edicao;
 use App\Models\Participante;
+use App\Models\Pessoa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -199,4 +200,39 @@ test('lista filtra por minicurso e traz o resumo da edição', function () {
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.nome', 'Ana')
         ->assertJsonPath('resumo', ['rascunhos' => 2, 'emitidos' => 1, 'descartados' => 1, 'revogados' => 0, 'cancelados' => 0, 'acessaram' => 0, 'avisados' => 0, 'avisos_na_fila' => 0]);
+});
+
+test('preparar passa a pessoa do ingresso para o certificado', function () {
+    $pessoa = Pessoa::factory()->create();
+    Participante::factory()->create(['pessoa_id' => $pessoa->id]);
+
+    $this->actingAs(User::factory()->create())->postJson('/api/painel/certificados/2026/preparar')->assertOk();
+
+    expect(Certificado::sole()->pessoa_id)->toBe($pessoa->id);
+});
+
+test('certificado adicionado à mão segue a regra do e-mail; o do ingresso herda a pessoa', function () {
+    $this->actingAs(User::factory()->create())->postJson('/api/painel/certificados/2026', [
+        'nome' => 'Voluntária', 'email' => 'Vol@Example.com', 'tipo' => 'organizacao',
+    ])->assertCreated();
+
+    $pessoa = Pessoa::sole();
+    expect($pessoa->email)->toBe('vol@example.com')
+        ->and(Certificado::sole()->pessoa_id)->toBe($pessoa->id);
+
+    $dona = Pessoa::factory()->create();
+    $ing  = Participante::factory()->create(['pessoa_id' => $dona->id]);
+    $this->postJson('/api/painel/certificados/2026', ['participante_id' => $ing->id, 'tipo' => 'participante'])->assertCreated();
+
+    expect(Certificado::query()->where('participante_id', $ing->id)->sole()->pessoa_id)->toBe($dona->id);
+});
+
+test('ligar a pessoa a um certificado emitido não quebra a trava, mas o resto continua travado', function () {
+    $certificado = Certificado::factory()->emitido()->create();
+    $pessoa      = Pessoa::factory()->create();
+
+    $certificado->update(['pessoa_id' => $pessoa->id]);
+
+    expect($certificado->fresh()?->pessoa_id)->toBe($pessoa->id)
+        ->and(fn () => $certificado->update(['pessoa_id' => null, 'nome' => 'Outra']))->toThrow(LogicException::class);
 });

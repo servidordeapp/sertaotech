@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\InscricaoRecebida;
 use App\Mail\NovaInscricao;
+use App\Models\Pessoa;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,6 +51,17 @@ class WaitlistController extends Controller
                 'compartilhamento_aceito_em' => $compartilha ? now() : null,
             ],
         );
+
+        // A pessoa nasce da inscrição, com o que ela mesma digitou; reenvio só religa.
+        $pessoa = Pessoa::vincula($entry->email, $nome, array_filter([
+            'whatsapp' => $entry->whatsapp,
+            'cidade'   => is_string($dados['cidade'] ?? null) ? $dados['cidade'] : null,
+            'empresa'  => is_string($dados['empresa'] ?? null) ? $dados['empresa'] : null,
+        ]));
+
+        if ($pessoa !== null && $entry->pessoa_id !== $pessoa->id) {
+            $entry->update(['pessoa_id' => $pessoa->id]);
+        }
 
         // E-mails só na primeira inscrição: reenvio do mesmo e-mail não vira spam para o participante nem para os admins.
         if ($entry->wasRecentlyCreated) {

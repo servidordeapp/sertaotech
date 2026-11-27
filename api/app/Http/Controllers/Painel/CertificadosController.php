@@ -12,6 +12,7 @@ use App\Models\Auditoria;
 use App\Models\Certificado;
 use App\Models\Edicao;
 use App\Models\Participante;
+use App\Models\Pessoa;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -226,15 +227,20 @@ class CertificadosController extends Controller
         $participante = isset($dados['participante_id']) ? Participante::query()->findOrFail($dados['participante_id']) : null;
         $atividades   = $dados['atividades'] ?? [];
 
+        $nome  = $dados['nome'] ?? $participante->nome ?? '';
+        $email = $dados['email'] ?? $participante->email ?? '';
+
         $certificado = Certificado::query()->create([
             'edicao_id'       => $edicao->id,
             'participante_id' => $participante?->id,
-            'nome'            => $dados['nome'] ?? $participante?->nome,
-            'email'           => $dados['email'] ?? $participante?->email,
-            'tipo'            => $dados['tipo'],
-            'titulo'          => $dados['titulo'] ?? null,
-            'carga_horaria'   => $dados['carga_horaria'] ?? $this->cargaPadrao($config, $dados['tipo'], $participante, $atividades),
-            'atividades'      => $atividades,
+            // Do participante herda a pessoa; digitado à mão segue a regra geral do e-mail.
+            'pessoa_id'     => $participante !== null ? $participante->pessoa_id : Pessoa::vincula($email, $nome)?->id,
+            'nome'          => $nome,
+            'email'         => $email,
+            'tipo'          => $dados['tipo'],
+            'titulo'        => $dados['titulo'] ?? null,
+            'carga_horaria' => $dados['carga_horaria'] ?? $this->cargaPadrao($config, $dados['tipo'], $participante, $atividades),
+            'atividades'    => $atividades,
         ]);
 
         Auditoria::registra($request, 'certificados.adicionou', '#'.$certificado->id.' '.$certificado->nome);

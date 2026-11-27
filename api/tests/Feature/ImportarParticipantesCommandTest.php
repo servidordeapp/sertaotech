@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Auditoria;
 use App\Models\Edicao;
 use App\Models\Participante;
+use App\Models\Pessoa;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -345,3 +346,17 @@ test('só um admin do painel responde pela importação', function (?string $pap
 
     expect(Participante::count())->toBe(0);
 })->with(['comercial', 'curadoria', 'financeiro', 'desconhecido' => null]);
+
+test('o ingresso importado já nasce com a pessoa; e-mail dividido sem nome correspondente fica sem', function () {
+    escrevePlanilha($this->arquivo, [ingresso()]);
+    importa()->assertSuccessful();
+
+    $pessoa = Pessoa::sole();
+    expect(Participante::sole()->pessoa_id)->toBe($pessoa->id);
+
+    Pessoa::factory()->chamada('João Pedro')->create(['email' => 'ana@ex.com']);
+    escrevePlanilha($this->arquivo, [ingresso(['Nome' => 'Fulano', 'Sobrenome' => 'Tal', 'Nº ingresso' => 'AAAA-01-0002'])]);
+    importa()->assertSuccessful();
+
+    expect(Participante::query()->where('ingresso', 'AAAA-01-0002')->sole()->pessoa_id)->toBeNull();
+});

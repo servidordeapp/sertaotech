@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Palestrante;
+use App\Models\Pessoa;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,22 +15,26 @@ class PalestranteResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        // O perfil é da pessoa; ficha ainda sem pessoa mostra o que guardou.
+        /** @var Pessoa|Palestrante $perfil */
+        $perfil = $this->pessoa ?? $this->resource;
+
         return [
             'id'                    => $this->id,
             'waitlist_entry_id'     => $this->waitlist_entry_id,
             'origem'                => $this->origem,
             'responsavel_id'        => $this->responsavel_id,
-            'nome'                  => $this->nome,
+            'nome'                  => $perfil->nome,
             'email'                 => $this->email,
-            'whatsapp'              => $this->whatsapp,
-            'empresa'               => $this->empresa,
-            'cargo'                 => $this->cargo,
-            'linkedin'              => $this->linkedin,
-            'cidade'                => $this->cidade,
-            'uf'                    => $this->uf,
-            'genero'                => $this->genero,
-            'minibio'               => $this->minibio,
-            'foto_url'              => $this->fotoUrl(),
+            'whatsapp'              => $perfil->whatsapp,
+            'empresa'               => $perfil->empresa,
+            'cargo'                 => $perfil->cargo,
+            'linkedin'              => $perfil->linkedin,
+            'cidade'                => $perfil->cidade,
+            'uf'                    => $perfil->uf,
+            'genero'                => $perfil->genero,
+            'minibio'               => $perfil->minibio,
+            'foto_url'              => $perfil->fotoUrl(),
             'trilha'                => $this->trilha,
             'formato'               => $this->formato,
             'titulo_proposta'       => $this->titulo_proposta,

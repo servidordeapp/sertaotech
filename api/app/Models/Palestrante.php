@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Concerns\TemFoto;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Palestrante ou ministrante de uma edição, do convite ao palco.
  *
+ * @property int|null $pessoa_id
  * @property string $status
  * @property string|null $foto_caminho
  * @property int $cache_centavos
@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Storage;
  */
 class Palestrante extends Model
 {
+    use TemFoto;
+
     /** Etapas do funil, na ordem. */
     public const ETAPAS = ['prospeccao', 'convidado', 'conversando', 'confirmado', 'material', 'logistica', 'palestrou'];
 
@@ -63,44 +65,13 @@ class Palestrante extends Model
         ];
     }
 
-    /** Pasta das fotos no bucket de arquivos (disco `s3`): `pessoas/…`. A foto é da pessoa, não da edição. */
-    public const PASTA_DE_FOTOS = 'pessoas';
-
-    private const DISCO_DE_FOTOS = 's3';
-
-    /** Guarda a foto na pasta de pessoas e apaga a anterior. */
-    public function guardaFoto(UploadedFile $arquivo): void
-    {
-        $caminho = $arquivo->store(self::PASTA_DE_FOTOS, self::DISCO_DE_FOTOS);
-        abort_if($caminho === false, 500, 'Não deu para guardar a foto.');
-
-        $anterior = $this->foto_caminho;
-
-        $this->update(['foto_caminho' => $caminho]);
-
-        if ($anterior !== null) {
-            Storage::disk(self::DISCO_DE_FOTOS)->delete($anterior);
-        }
-    }
-
-    public function apagaFoto(): void
-    {
-        if ($this->foto_caminho === null) {
-            return;
-        }
-
-        Storage::disk(self::DISCO_DE_FOTOS)->delete($this->foto_caminho);
-
-        $this->update(['foto_caminho' => null]);
-    }
-
-    public function fotoUrl(): ?string
-    {
-        return $this->foto_caminho === null ? null : Storage::disk(self::DISCO_DE_FOTOS)->url($this->foto_caminho);
-    }
-
-    /** Papéis do painel que enxergam o funil: só eles podem ser responsáveis. */
     public const PAPEIS_DO_FUNIL = ['admin', 'curadoria'];
+
+    /** @return BelongsTo<Pessoa, $this> */
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class);
+    }
 
     /** @return BelongsTo<Edicao, $this> */
     public function edicao(): BelongsTo

@@ -18,4 +18,4 @@ Regras:
 - Perfil só editável por quem vê algum tipo da pessoa; `admin` sempre.
 - Registro anonimizado nunca aparece na busca.
 
-Comando de console (não é endpoint): `php artisan pessoas:consolidar --operador=<email> [--dry-run] [--sem-perguntar]`.
+Comando de console (não é endpoint): `php artisan pessoas:consolidar --por=<email> [--dry-run] [--sem-perguntar]`.

@@ -7,8 +7,16 @@ namespace App\Models;
 use Database\Factories\WaitlistEntryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property int|null $pessoa_id
+ * @property string $tipo
+ * @property string $nome
+ * @property Carbon|null $created_at
+ */
 class WaitlistEntry extends Model
 {
     /** @use HasFactory<WaitlistEntryFactory> */
@@ -34,6 +42,12 @@ class WaitlistEntry extends Model
             'compartilhamento_aceito_em' => 'datetime',
             'anonimizado_em'             => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<Pessoa, $this> */
+    public function pessoa(): BelongsTo
+    {
+        return $this->belongsTo(Pessoa::class);
     }
 
     /**

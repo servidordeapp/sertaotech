@@ -21,6 +21,8 @@ const toast = useToast();
 const aba = ref('consulta');
 const email = ref('');
 const resultado = ref(null);
+// Quando o e-mail é de mais de uma pessoa (casal, mãe e filho), é preciso escolher qual excluir.
+const pessoaEscolhida = ref(null);
 const buscando = ref(false);
 const auditorias = ref(null);
 const erroDoHistorico = ref(null);
@@ -35,14 +37,20 @@ const emitidos = computed(() => (resultado.value?.certificados ?? [])
   .filter((c) => ['emitido', 'revogado'].includes(c.situacao)));
 const temAlgo = computed(() => resultado.value && (resultado.value.inscricoes.length
   || resultado.value.participantes.length
-  || resultado.value.certificados.length));
+  || resultado.value.certificados.length
+  || resultado.value.pessoas.length));
+const emailDividido = computed(() => (resultado.value?.pessoas.length ?? 0) > 1);
+// E-mail dividido sem escolha não anonimiza: a api também recusa, aqui só evita o clique.
+const faltaEscolher = computed(() => emailDividido.value && pessoaEscolhida.value === null);
 
-async function consultar() {
+async function consultar(pessoaId = null) {
   buscando.value = true;
   resultado.value = null;
+  pessoaEscolhida.value = pessoaId;
 
   try {
-    resultado.value = await api(`/api/painel/lgpd?email=${encodeURIComponent(email.value.trim())}`);
+    const filtro = pessoaId === null ? '' : `&pessoa_id=${pessoaId}`;
+    resultado.value = await api(`/api/painel/lgpd?email=${encodeURIComponent(email.value.trim())}${filtro}`);
     await carregaAuditoria();
   } catch (e) {
     toast.add({ severity: 'error', summary: 'Não deu para consultar', detail: e.erros?.email?.[0] || e.message, life: 5000 });
@@ -60,7 +68,10 @@ async function anonimizar() {
   anonimizando.value = true;
 
   try {
-    const feito = await api('/api/painel/lgpd', { metodo: 'DELETE', corpo: { email: resultado.value.email } });
+    const feito = await api('/api/painel/lgpd', {
+      metodo: 'DELETE',
+      corpo: { email: resultado.value.email, ...(pessoaEscolhida.value === null ? {} : { pessoa_id: pessoaEscolhida.value }) },
+    });
 
     toast.add({
       severity: 'success',
@@ -71,10 +82,11 @@ async function anonimizar() {
 
     confirmando.value = false;
     resultado.value = null;
+    pessoaEscolhida.value = null;
     email.value = '';
     await carregaAuditoria();
   } catch (e) {
-    toast.add({ severity: 'error', summary: 'Não deu para anonimizar', detail: e.message, life: 5000 });
+    toast.add({ severity: 'error', summary: 'Não deu para anonimizar', detail: e.erros?.pessoa_id?.[0] || e.message, life: 7000 });
   } finally {
     anonimizando.value = false;
   }
@@ -115,7 +127,7 @@ onMounted(carregaAuditoria);
         <h2 class="cartao__titulo">Localizar titular</h2>
         <p class="cartao__apoio">Busca exata pelo e-mail completo.</p>
 
-        <form class="procura" @submit.prevent="consultar">
+        <form class="procura" @submit.prevent="consultar()">
           <label for="email-titular">E-mail</label>
           <InputText id="email-titular" v-model="email" type="email" placeholder="email@exemplo.com" required />
           <Button type="submit" label="Consultar" icon="pi pi-search" :loading="buscando" />
@@ -135,6 +147,28 @@ onMounted(carregaAuditoria);
         </Message>
 
         <template v-else>
+          <Message v-if="emailDividido" severity="warn" :closable="false" class="consulta__aviso">
+            Este e-mail pertence a {{ resultado.pessoas.length }} pessoas (por exemplo, casal ou mãe e filho). Escolha de quem é o pedido: só os dados dela serão mostrados e apagados.
+          </Message>
+
+          <h3 class="eyebrow consulta__secao">Cadastro único ({{ resultado.pessoas.length }})</h3>
+          <ul v-if="emailDividido && pessoaEscolhida === null" class="envios escolha">
+            <li v-for="pessoa in resultado.pessoas" :key="pessoa.id">
+              <Button :label="pessoa.nome" icon="pi pi-user" severity="secondary" outlined size="small" @click="consultar(pessoa.id)" />
+            </li>
+          </ul>
+          <dl v-else-if="resultado.pessoa" class="dados consulta__inscricao">
+            <div v-for="(valor, chave) in resultado.pessoa" :key="chave">
+              <dt>{{ chave }}</dt>
+              <dd>{{ valor ?? '—' }}</dd>
+            </div>
+          </dl>
+          <p v-else class="envios">Nenhuma pessoa no cadastro único com este e-mail.</p>
+
+          <Message v-if="resultado.sem_pessoa" severity="info" :closable="false" class="consulta__aviso">
+            {{ resultado.sem_pessoa }} registro(s) com este e-mail não estão ligados a nenhuma pessoa e não serão apagados por esta escolha.
+          </Message>
+
           <h3 class="eyebrow consulta__secao">Inscrições ({{ resultado.inscricoes.length }})</h3>
           <dl v-for="i in resultado.inscricoes" :key="i.id" class="dados consulta__inscricao">
             <div v-for="(valor, chave) in i" :key="chave">
@@ -172,7 +206,7 @@ onMounted(carregaAuditoria);
           </Message>
 
           <div v-if="temAlgo" class="consulta__acoes">
-            <Button label="Anonimizar titular" icon="pi pi-trash" severity="danger" size="small" @click="pedirAnonimizacao" />
+            <Button label="Anonimizar titular" icon="pi pi-trash" severity="danger" size="small" :disabled="faltaEscolher" @click="pedirAnonimizacao" />
           </div>
         </template>
       </section>
@@ -214,19 +248,24 @@ onMounted(carregaAuditoria);
       :style="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }"
     >
       <template v-if="resultado">
-        <p class="confirma__titular">Titular: <strong class="mono">{{ resultado.email }}</strong></p>
+        <p class="confirma__titular">
+          Titular: <strong class="mono">{{ resultado.email }}</strong>
+          <template v-if="resultado.pessoa"> · <strong>{{ resultado.pessoa.nome }}</strong></template>
+        </p>
 
         <div class="confirma__perigo">
           <i class="pi pi-exclamation-triangle" />
           <div>
             <strong>Esta ação não pode ser desfeita.</strong>
             <ul>
+              <li v-if="resultado.pessoa">O cadastro único da pessoa perde perfil, contato e foto e fica anonimizado.</li>
               <li>Nome, e-mail, WhatsApp e respostas somem de {{ resultado.inscricoes.length }} inscrição(ões).</li>
               <li>Nome, e-mail, telefone, ingresso e pedido somem de {{ resultado.participantes.length }} ingresso(s). A presença fica, sem identificar a pessoa, e futuras importações não a trazem de volta.</li>
               <li v-if="resultado.certificados.length">
                 {{ resultado.certificados.length }} certificado(s): rascunho sai inteiro; emitido perde nome, e-mail e PDF e fica como "cancelado a pedido do titular". Código e hash ficam, sem dado pessoal.
               </li>
-              <li>No log de envio e no aviso de certificado, o endereço vira um hash.</li>
+              <li v-if="emailDividido">O log de envio e o aviso de certificado ficam como estão, porque outra pessoa ainda usa este e-mail.</li>
+              <li v-else>No log de envio e no aviso de certificado, o endereço vira um hash.</li>
               <li>A data e a versão do aceite de LGPD ficam, como prova do consentimento.</li>
               <li>A ação fica registrada no histórico de acesso.</li>
             </ul>
@@ -300,6 +339,14 @@ onMounted(carregaAuditoria);
 
 .consulta__inscricao + .consulta__inscricao {
   margin-top: var(--space-3);
+}
+
+.escolha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
 }
 
 .envios {

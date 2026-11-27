@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Models\Auditoria;
 use App\Models\Edicao;
 use App\Models\Participante;
+use App\Models\Pessoa;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Console\Command;
@@ -121,9 +122,12 @@ class ImportarParticipantes extends Command
 
         DB::transaction(function () use ($aImportar, $descartados, $edicao, $usuario): void {
             foreach ($aImportar as $ingresso) {
+                // Ingresso anônimo não tem quem vincular. Sem correspondência, mantém o vínculo que já havia.
+                $pessoa = $ingresso['anonimizado_em'] === null ? Pessoa::vincula($ingresso['email'], $ingresso['nome']) : null;
+
                 Participante::updateOrCreate(
                     ['edicao_id' => $edicao->id, 'ingresso' => $ingresso['ingresso']],
-                    $ingresso,
+                    $pessoa === null ? $ingresso : [...$ingresso, 'pessoa_id' => $pessoa->id],
                 );
             }
 
@@ -216,7 +220,7 @@ class ImportarParticipantes extends Command
      * num erro só: arrumar um por vez em planilha de centenas de linhas não acaba.
      *
      * @param  array<int, array<string, string>>  $linhas
-     * @return array{ingressos: list<array{email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>>, descartados: list<string>}
+     * @return array{ingressos: list<array{nome: string, email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>>, descartados: list<string>}
      */
     private function interpreta(array $linhas, Edicao $edicao): array
     {
@@ -289,8 +293,8 @@ class ImportarParticipantes extends Command
     /**
      * A variante só é o mesmo cupom quando custa o mesmo: com outro preço, é outro cupom.
      *
-     * @param  list<array{email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>>  $ingressos
-     * @return list<array{email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>>
+     * @param  list<array{nome: string, email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>>  $ingressos
+     * @return list<array{nome: string, email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>>
      */
     private function unificaCupons(array $ingressos): array
     {
@@ -335,7 +339,7 @@ class ImportarParticipantes extends Command
 
     /**
      * @param  array<string, string>  $campos
-     * @return array{email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>
+     * @return array{nome: string, email: string, valor_centavos: int, compareceu: bool, ingresso: string, cupom: ?string, anonimizado_em: ?Carbon}&array<string, mixed>
      */
     private function ingresso(array $campos, Edicao $edicao): array
     {

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 use App\Models\Auditoria;
 use App\Models\CodigoDeAcesso;
+use App\Models\Edicao;
+use App\Models\Palestrante;
 use App\Models\Participante;
+use App\Models\Pessoa;
 use App\Models\SessaoParticipante;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -169,6 +173,139 @@ test('a auditoria lista do mais novo para o mais velho, com quem fez', function 
         ->and($resposta->json('data.0.user.name'))->toBe('Joana')
         ->and($resposta->json('total'))->toBe(2);
 });
+
+test('a exclusão por e-mail anonimiza a pessoa do cadastro e tira a foto do bucket', function () {
+    Storage::fake('s3');
+    Storage::disk('s3')->put('pessoas/ana.png', 'x');
+
+    $pessoa = Pessoa::factory()->chamada('Ana Lima')->create([
+        'email' => 'ana@ex.com', 'whatsapp' => '86999998888', 'cidade' => 'Parnaíba', 'uf' => 'PI', 'empresa' => 'ACME',
+        'cargo' => 'Dev', 'linkedin' => 'https://ex.com/ana', 'minibio' => 'Oi', 'foto_caminho' => 'pessoas/ana.png',
+    ]);
+    $inscricao = WaitlistEntry::factory()->create(['email' => 'ana@ex.com', 'pessoa_id' => $pessoa->id]);
+    $ingresso  = Participante::factory()->create(['email' => 'ana@ex.com', 'pessoa_id' => $pessoa->id]);
+
+    $this->actingAs(User::factory()->create())
+        ->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com'])->assertOk();
+
+    $pessoa->refresh();
+    expect($pessoa->nome)->toBe(WaitlistEntry::ANONIMO)
+        ->and($pessoa->email)->toBe('anonimizado+'.$pessoa->id.'@anonimizado.invalid')
+        ->and($pessoa->whatsapp)->toBeNull()
+        ->and($pessoa->cidade)->toBeNull()
+        ->and($pessoa->empresa)->toBeNull()
+        ->and($pessoa->cargo)->toBeNull()
+        ->and($pessoa->linkedin)->toBeNull()
+        ->and($pessoa->minibio)->toBeNull()
+        ->and($pessoa->foto_caminho)->toBeNull()
+        ->and($pessoa->anonimizado_em)->not->toBeNull()
+        // O vínculo e a prova de consentimento seguem de pé.
+        ->and($inscricao->fresh()?->pessoa_id)->toBe($pessoa->id)
+        ->and($inscricao->fresh()?->lgpd_aceito_em)->not->toBeNull()
+        ->and($ingresso->fresh()?->anonimizado_em)->not->toBeNull();
+
+    Storage::disk('s3')->assertMissing('pessoas/ana.png');
+});
+
+test('foto que a ficha de palestrante e a pessoa dividem sai uma vez só do bucket', function () {
+    Storage::fake('s3');
+    Storage::disk('s3')->put('pessoas/ana.png', 'x');
+
+    $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com', 'foto_caminho' => 'pessoas/ana.png']);
+    Edicao::query()->where('ano', 2027)->firstOrFail()->palestrantes()->create([
+        'nome' => 'Ana', 'email' => 'ana@ex.com', 'pessoa_id' => $pessoa->id, 'foto_caminho' => 'pessoas/ana.png',
+    ]);
+
+    $this->actingAs(User::factory()->create())->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com'])->assertOk();
+
+    Storage::disk('s3')->assertMissing('pessoas/ana.png');
+    expect(Palestrante::sole()->foto_caminho)->toBeNull();
+});
+
+test('e-mail dividido exige escolher a pessoa e não apaga ninguém sem isso', function () {
+    $mae   = Pessoa::factory()->chamada('Maria José')->create(['email' => 'casa@ex.com']);
+    $filho = Pessoa::factory()->chamada('João Pedro')->create(['email' => 'casa@ex.com']);
+
+    $this->actingAs(User::factory()->create())
+        ->deleteJson('/api/painel/lgpd', ['email' => 'casa@ex.com'])
+        ->assertUnprocessable()
+        ->assertJsonPath('pessoas.0.nome', 'Maria José')
+        ->assertJsonPath('pessoas.1.nome', 'João Pedro');
+
+    expect($mae->fresh()?->anonimizado_em)->toBeNull()->and($filho->fresh()?->anonimizado_em)->toBeNull();
+});
+
+test('excluir uma pessoa do e-mail dividido não toca a outra nem o histórico dela', function () {
+    $mae   = Pessoa::factory()->chamada('Maria José')->create(['email' => 'casa@ex.com', 'cidade' => 'Parnaíba']);
+    $filho = Pessoa::factory()->chamada('João Pedro')->create(['email' => 'casa@ex.com']);
+
+    $deMae   = Participante::factory()->create(['email' => 'casa@ex.com', 'nome' => 'Maria José', 'pessoa_id' => $mae->id]);
+    $doFilho = Participante::factory()->create(['email' => 'casa@ex.com', 'nome' => 'João Pedro', 'pessoa_id' => $filho->id]);
+    $orfa    = WaitlistEntry::factory()->create(['email' => 'casa@ex.com', 'pessoa_id' => null]);
+    DB::table('emails_enviados')->insert(['para' => 'casa@ex.com', 'assunto' => 'Oi', 'enviado_em' => now()]);
+
+    $this->actingAs(User::factory()->create())
+        ->deleteJson('/api/painel/lgpd', ['email' => 'casa@ex.com', 'pessoa_id' => $filho->id])
+        ->assertOk()
+        ->assertJson(['participantes' => 1, 'inscricoes' => 0, 'emails' => 0]);
+
+    expect($filho->fresh()?->anonimizado_em)->not->toBeNull()
+        ->and($doFilho->fresh()?->anonimizado_em)->not->toBeNull()
+        ->and($mae->fresh()?->anonimizado_em)->toBeNull()
+        ->and($mae->fresh()?->cidade)->toBe('Parnaíba')
+        ->and($deMae->fresh()?->anonimizado_em)->toBeNull()
+        ->and($deMae->fresh()?->nome)->toBe('Maria José')
+        // A ficha sem pessoa não é de ninguém que se saiba: fica, e o log de envio também.
+        ->and($orfa->fresh()?->anonimizado_em)->toBeNull()
+        ->and(DB::table('emails_enviados')->sole()->para)->toBe('casa@ex.com');
+
+    // Sobrou uma só: agora o e-mail já não é dividido e a exclusão por e-mail vale para ela.
+    $this->deleteJson('/api/painel/lgpd', ['email' => 'casa@ex.com'])->assertOk();
+    expect($mae->fresh()?->anonimizado_em)->not->toBeNull()
+        ->and(DB::table('emails_enviados')->sole()->para)->toBe('sha256:'.hash('sha256', 'casa@ex.com'));
+});
+
+test('pessoa de outro e-mail não passa como escolha', function () {
+    $outra = Pessoa::factory()->create(['email' => 'outra@ex.com']);
+
+    $this->actingAs(User::factory()->create())
+        ->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com', 'pessoa_id' => $outra->id])
+        ->assertUnprocessable()->assertJsonValidationErrors('pessoa_id');
+
+    expect($outra->fresh()?->anonimizado_em)->toBeNull();
+});
+
+test('a consulta traz a pessoa, lista as do e-mail dividido e conta as fichas sem pessoa', function () {
+    $mae = Pessoa::factory()->chamada('Maria José')->create(['email' => 'casa@ex.com']);
+    Pessoa::factory()->chamada('João Pedro')->create(['email' => 'casa@ex.com']);
+    Participante::factory()->create(['email' => 'casa@ex.com', 'pessoa_id' => $mae->id]);
+    WaitlistEntry::factory()->create(['email' => 'casa@ex.com']);
+
+    $admin = User::factory()->create();
+
+    $dividido = $this->actingAs($admin)->getJson('/api/painel/lgpd?email=casa@ex.com')->assertOk();
+    expect($dividido->json('pessoas'))->toHaveCount(2)
+        ->and($dividido->json('pessoa'))->toBeNull()
+        ->and($dividido->json('participantes'))->toHaveCount(1 + 0)
+        ->and($dividido->json('sem_pessoa'))->toBe(0);
+
+    $escolhida = $this->getJson('/api/painel/lgpd?email=casa@ex.com&pessoa_id='.$mae->id)->assertOk();
+    expect($escolhida->json('pessoa.nome'))->toBe('Maria José')
+        ->and($escolhida->json('inscricoes'))->toHaveCount(0)
+        ->and($escolhida->json('sem_pessoa'))->toBe(1);
+
+    expect(Auditoria::query()->where('alvo', 'casa@ex.com pessoa #'.$mae->id)->exists())->toBeTrue();
+});
+
+test('só admin escolhe pessoa na LGPD', function (string $papel) {
+    $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
+    $this->actingAs(User::factory()->papel($papel)->create());
+
+    $this->getJson('/api/painel/lgpd?email=ana@ex.com&pessoa_id='.$pessoa->id)->assertForbidden();
+    $this->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com', 'pessoa_id' => $pessoa->id])->assertForbidden();
+
+    expect($pessoa->fresh()?->anonimizado_em)->toBeNull();
+})->with(['comercial', 'curadoria', 'financeiro']);
 
 test('a exclusão derruba as sessões e apaga os códigos do app do participante', function () {
     [, $token] = SessaoParticipante::abre('ana@ex.com', '2026-11', null);

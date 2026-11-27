@@ -25,7 +25,7 @@ Não havia `NEEDS CLARIFICATION`. As decisões abaixo vêm da leitura do código
 ## D3. Auditoria na linha de comando
 - **Fato**: `Auditoria.user_id` é obrigatório e `registra()` exige `Request`.
   `participantes:importar` já resolve com `Auditoria::create` e um usuário.
-- **Decisão**: `pessoas:consolidar` exige `--operador=<e-mail de um admin>` (ou pergunta no
+- **Decisão**: `pessoas:consolidar` exige `--por=<e-mail de um admin>` (ou pergunta no
   início) e grava com `Auditoria::create`, como o importador.
 - **Alternativa rejeitada**: tornar `user_id` nulo; enfraquece a prova de autoria.
 

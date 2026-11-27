@@ -9,19 +9,24 @@ use App\Http\Resources\PalestranteResource;
 use App\Models\Auditoria;
 use App\Models\Edicao;
 use App\Models\Palestrante;
+use App\Models\Pessoa;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class PalestrantesController extends Controller
 {
+    /** O que é da pessoa e não da edição: o formulário grava aqui, na pessoa. */
+    private const PERFIL = ['nome', 'whatsapp', 'empresa', 'cargo', 'linkedin', 'cidade', 'uf', 'genero', 'minibio'];
+
     public function index(Edicao $edicao): AnonymousResourceCollection
     {
-        return PalestranteResource::collection($edicao->palestrantes()->orderBy('nome')->get());
+        return PalestranteResource::collection($edicao->palestrantes()->with('pessoa')->orderBy('nome')->get());
     }
 
     /** Quem pode ser responsável por uma ficha: os papéis que enxergam o funil. */
@@ -60,7 +65,12 @@ class PalestrantesController extends Controller
             $dados['responsavel_id'] = $usuario->id;
         }
 
-        $palestrante = $edicao->palestrantes()->create($this->normaliza($dados));
+        // A pessoa nasce (ou é reaproveitada) pelo e-mail e recebe o perfil digitado.
+        $perfil = $this->perfilDe($dados);
+        $pessoa = Pessoa::vincula($request->string('email')->toString(), $request->string('nome')->toString(), $perfil);
+        $pessoa?->atualizaPerfil($perfil);
+
+        $palestrante = $edicao->palestrantes()->create([...$this->normaliza($dados), 'pessoa_id' => $pessoa?->id]);
 
         Auditoria::registra($request, 'palestrante.criou', '#'.$palestrante->id);
 
@@ -76,9 +86,39 @@ class PalestrantesController extends Controller
         /** @var array<string, mixed> $dados */
         $dados = $request->validate($this->regras('sometimes', $palestrante->edicao, $palestrante));
 
-        $palestrante->update($this->normaliza($dados));
+        $perfil = $this->perfilDe($dados);
+        /** @var array<string, mixed> $semPerfil */
+        $semPerfil = Arr::except($dados, self::PERFIL);
+        $resto     = $this->normaliza($semPerfil);
+
+        $emailMudou = isset($dados['email']) && $dados['email'] !== $palestrante->email;
+
+        if ($palestrante->pessoa_id === null || $emailMudou) {
+            // Ficha antiga ou e-mail corrigido: acha a pessoa de novo. Ambíguo fica sem pessoa.
+            $nome   = $request->string('nome')->toString() ?: ($palestrante->pessoa->nome ?? $palestrante->nome);
+            $pessoa = Pessoa::vincula($request->string('email')->toString() ?: $palestrante->email, $nome);
+
+            $resto['pessoa_id'] = $pessoa?->id;
+        } else {
+            $pessoa = $palestrante->pessoa;
+        }
+
+        if ($perfil !== [] && $pessoa !== null) {
+            $pessoa->atualizaPerfil($perfil);
+            Auditoria::registra($request, 'pessoa.alterou', '#'.$pessoa->id);
+        } elseif ($perfil !== []) {
+            // Sem pessoa (e-mail dividido sem nome correspondente): o perfil fica na ficha.
+            $resto = [...$resto, ...$perfil];
+        }
+
+        $palestrante->update($resto);
 
         Auditoria::registra($request, 'palestrante.alterou', '#'.$palestrante->id);
+
+        if ($palestrante->wasChanged('status')) {
+            // A linha do tempo da ficha da pessoa precisa de qual etapa foi.
+            Auditoria::registra($request, 'palestrante.etapa', '#'.$palestrante->id.' '.$palestrante->status);
+        }
 
         return new PalestranteResource($palestrante);
     }
@@ -87,7 +127,11 @@ class PalestrantesController extends Controller
     {
         $this->garanteEditavel($request, $palestrante->edicao);
 
-        $palestrante->apagaFoto();
+        // A foto copiada para a pessoa é dela e sobrevive à ficha.
+        if ($palestrante->pessoa?->foto_caminho !== $palestrante->foto_caminho) {
+            $palestrante->apagaFoto();
+        }
+
         $palestrante->delete();
 
         Auditoria::registra($request, 'palestrante.apagou', '#'.$palestrante->id);
@@ -105,7 +149,7 @@ class PalestrantesController extends Controller
         /** @var UploadedFile $arquivo */
         $arquivo = $request->file('arquivo');
 
-        $palestrante->guardaFoto($arquivo);
+        ($palestrante->pessoa ?? $palestrante)->guardaFoto($arquivo);
 
         Auditoria::registra($request, 'palestrante.foto', '#'.$palestrante->id);
 
@@ -116,7 +160,7 @@ class PalestrantesController extends Controller
     {
         $this->garanteEditavel($request, $palestrante->edicao);
 
-        $palestrante->apagaFoto();
+        ($palestrante->pessoa ?? $palestrante)->apagaFoto();
 
         Auditoria::registra($request, 'palestrante.removeu-foto', '#'.$palestrante->id);
 
@@ -195,6 +239,18 @@ class PalestrantesController extends Controller
             'termo_imagem_em'       => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'anotacoes'             => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    private function perfilDe(array $dados): array
+    {
+        /** @var array<string, mixed> $perfil */
+        $perfil = Arr::only($dados, self::PERFIL);
+
+        return $perfil;
     }
 
     /** Como na lista de espera: e-mail gravado em minúsculas, e validado assim, para o índice único valer em qualquer collation. */

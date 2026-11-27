@@ -19,6 +19,7 @@ const GRUPOS = [
   {
     rotulo: 'Pessoas',
     itens: [
+      { nome: 'pessoas', rotulo: 'Pessoas', icone: 'pi-address-book' },
       { nome: 'inscricoes', rotulo: 'Inscrições', icone: 'pi-users' },
       { nome: 'palestrantes', rotulo: 'Palestrantes', icone: 'pi-microphone' },
       { nome: 'participantes', rotulo: 'Participantes', icone: 'pi-id-card' },

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Auditoria;
 use App\Models\Edicao;
 use App\Models\Palestrante;
+use App\Models\Pessoa;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -321,4 +322,85 @@ describe('responsável', function () {
 
         expect($p->fresh()?->responsavel_id)->toBeNull();
     });
+});
+
+test('cadastrar vincula a pessoa e grava o perfil nela', function () {
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->postJson('/api/painel/palestrantes/2027', [
+            'nome' => 'Ana Lima', 'email' => 'ANA@ex.com', 'cidade' => 'Teresina', 'uf' => 'PI',
+        ])->assertCreated()
+        ->assertJsonPath('data.cidade', 'Teresina');
+
+    $pessoa = Pessoa::sole();
+
+    expect($pessoa->email)->toBe('ana@ex.com')
+        ->and($pessoa->cidade)->toBe('Teresina')
+        ->and(Palestrante::sole()->pessoa_id)->toBe($pessoa->id);
+});
+
+test('o formulário edita a pessoa, não a ficha, e a mudança é auditada', function () {
+    $pessoa = Pessoa::factory()->chamada('Ana Lima')->create(['email' => 'ana@ex.com']);
+    $p      = palestrante(['pessoa_id' => $pessoa->id, 'cidade' => 'Antiga']);
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->patchJson("/api/painel/palestrantes/{$p->id}", ['cidade' => 'Parnaíba', 'nome' => 'Ana Lima Souza', 'cache_centavos' => 5000])
+        ->assertOk()
+        ->assertJsonPath('data.cidade', 'Parnaíba')
+        ->assertJsonPath('data.nome', 'Ana Lima Souza');
+
+    $pessoa->refresh();
+    expect($pessoa->cidade)->toBe('Parnaíba')
+        ->and($pessoa->nome_normalizado)->toBe('ana lima souza')
+        ->and($p->fresh()?->cidade)->toBe('Antiga')
+        ->and($p->fresh()?->cache_centavos)->toBe(5000)
+        ->and(Auditoria::query()->where('acao', 'pessoa.alterou')->count())->toBe(1);
+});
+
+test('erro de validação do perfil volta por campo', function () {
+    $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
+    $p      = palestrante(['pessoa_id' => $pessoa->id]);
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->patchJson("/api/painel/palestrantes/{$p->id}", ['uf' => 'XX', 'linkedin' => 'nao-e-url'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['uf', 'linkedin']);
+});
+
+test('mudar de etapa registra a etapa para a linha do tempo da pessoa', function () {
+    $p = palestrante();
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->patchJson("/api/painel/palestrantes/{$p->id}", ['status' => 'convidado'])->assertOk();
+
+    expect(Auditoria::query()->where('acao', 'palestrante.etapa')->sole()->alvo)->toBe("#{$p->id} convidado");
+});
+
+test('a foto vai para a pessoa e sobrevive à exclusão da ficha', function () {
+    Storage::fake('s3');
+    $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
+    $p      = palestrante(['pessoa_id' => $pessoa->id]);
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa('a.png')], ['Accept' => 'application/json'])
+        ->assertOk();
+
+    $caminho = $pessoa->fresh()?->foto_caminho;
+    expect($caminho)->not->toBeNull();
+    Storage::disk('s3')->assertExists($caminho);
+
+    $this->deleteJson("/api/painel/palestrantes/{$p->id}")->assertOk();
+
+    Storage::disk('s3')->assertExists($caminho);
+});
+
+test('quem só vê o próprio tipo e edição encerrada continuam travados no perfil', function () {
+    $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
+    $p      = palestrante(['pessoa_id' => $pessoa->id], 2026);
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->patchJson("/api/painel/palestrantes/{$p->id}", ['cidade' => 'X'])->assertForbidden();
+    $this->actingAs(User::factory()->papel('comercial')->create())
+        ->patchJson("/api/painel/palestrantes/{$p->id}", ['cidade' => 'X'])->assertForbidden();
+
+    expect($pessoa->fresh()?->cidade)->toBeNull();
 });

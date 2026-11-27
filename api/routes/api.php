@@ -17,6 +17,7 @@ use App\Http\Controllers\Painel\LgpdController;
 use App\Http\Controllers\Painel\MetricasController;
 use App\Http\Controllers\Painel\PalestrantesController;
 use App\Http\Controllers\Painel\ParticipantesController;
+use App\Http\Controllers\Painel\PessoasController;
 use App\Http\Controllers\Painel\ReceitasController;
 use App\Http\Controllers\Painel\ResumoOrcamentoController;
 use App\Http\Controllers\Painel\SessaoController;
@@ -113,6 +114,14 @@ Route::prefix('painel')->group(function (): void {
             Route::delete('palestrantes/{palestrante}', [PalestrantesController::class, 'destroy']);
             Route::post('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'anexarFoto']);
             Route::delete('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'removerFoto']);
+        });
+
+        Route::middleware('can:painel-pessoas')->group(function (): void {
+            Route::get('pessoas', [PessoasController::class, 'index']);
+            Route::get('pessoas/{pessoa}', [PessoasController::class, 'show']);
+            Route::patch('pessoas/{pessoa}', [PessoasController::class, 'update']);
+            Route::post('pessoas/{pessoa}/foto', [PessoasController::class, 'anexarFoto']);
+            Route::delete('pessoas/{pessoa}/foto', [PessoasController::class, 'removerFoto']);
         });
 
         Route::middleware('can:painel-admin')->group(function (): void {
