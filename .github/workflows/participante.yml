@@ -1,0 +1,39 @@
+name: App do participante
+
+# Só roda quando o app muda. O Flutter não está no hook do husky (que roda no
+# container da api): a verificação do app vive aqui.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'participante/**'
+      - '.github/workflows/participante.yml'
+  pull_request:
+    paths:
+      - 'participante/**'
+      - '.github/workflows/participante.yml'
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: participante
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      # Inclui os testes do script de tenant (test/tool) e a varredura que
+      # proíbe nome de produtor fora de tenants/.
+      - run: flutter test
+      # Todo tenant do repositório tem de estar válido, mesmo o que não é buildado agora.
+      - name: Validar todos os tenants
+        run: |
+          for t in $(dart run tool/tenant.dart listar); do
+            dart run tool/tenant.dart validar "$t"
+          done

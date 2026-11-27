@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Models\Auditoria;
 use App\Models\Certificado;
+use App\Models\CodigoDeAcesso;
 use App\Models\Palestrante;
 use App\Models\Participante;
 use App\Models\WaitlistEntry;
+use App\Models\SessaoParticipante;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +47,11 @@ class LgpdController extends Controller
                 ]),
             // O registro de envio guarda o destinatário como texto, então a
             // busca é por conteúdo: um envio pode ter ido para mais de um.
+            // Entradas no app do participante: apagadas junto com a exclusão.
+            'app' => [
+                'sessoes' => SessaoParticipante::query()->where('email', $email)->count(),
+                'codigos' => CodigoDeAcesso::query()->where('email', $email)->count(),
+            ],
             'emails' => DB::table('emails_enviados')
                 ->where('para', 'like', '%'.$email.'%')
                 ->orderByDesc('enviado_em')
@@ -160,6 +167,11 @@ class LgpdController extends Controller
             $emails = DB::table('emails_enviados')
                 ->where('para', 'like', '%'.$email.'%')
                 ->update(['para' => 'sha256:'.hash('sha256', $email)]);
+
+            // O app do participante: a sessão é do e-mail e passa a dar 401. Apagar as
+            // duas tabelas mesmo que o e-mail seja dividido: quem fica entra de novo.
+            SessaoParticipante::query()->where('email', $email)->delete();
+            CodigoDeAcesso::query()->where('email', $email)->delete();
 
             return [
                 'inscricoes'    => $inscricoes->count(),

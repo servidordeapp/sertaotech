@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Models\Auditoria;
+use App\Models\CodigoDeAcesso;
 use App\Models\Participante;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Models\SessaoParticipante;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
@@ -166,4 +168,23 @@ test('a auditoria lista do mais novo para o mais velho, com quem fez', function 
     expect($resposta->json('data.0.alvo'))->toBe('bia@ex.com')
         ->and($resposta->json('data.0.user.name'))->toBe('Joana')
         ->and($resposta->json('total'))->toBe(2);
+});
+
+test('a exclusão derruba as sessões e apaga os códigos do app do participante', function () {
+    [, $token] = SessaoParticipante::abre('ana@ex.com', '2026-11', null);
+    SessaoParticipante::abre('outra@ex.com', '2026-11', null);
+    CodigoDeAcesso::factory()->create(['email' => 'ana@ex.com']);
+    CodigoDeAcesso::factory()->create(['email' => 'outra@ex.com']);
+
+    $admin = User::factory()->create();
+    $this->actingAs($admin)->getJson('/api/painel/lgpd?email=ana@ex.com')->assertOk()
+        ->assertJsonPath('app', ['sessoes' => 1, 'codigos' => 1]);
+
+    $this->actingAs($admin)->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com'])->assertOk();
+
+    expect(SessaoParticipante::query()->pluck('email')->all())->toBe(['outra@ex.com'])
+        ->and(CodigoDeAcesso::query()->pluck('email')->all())->toBe(['outra@ex.com']);
+
+    // O token deixa de valer (o middleware só consulta esta tabela).
+    expect(SessaoParticipante::doToken($token))->toBeNull();
 });

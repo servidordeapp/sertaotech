@@ -1,0 +1,27 @@
+{
+  "esquema": 1,
+  "id": "sertaotech",
+  "app": {
+    "nome": "Sertão Tech",
+    "android_application_id": "br.com.osertaotech.participante",
+    "ios_bundle_id": "br.com.osertaotech.participante"
+  },
+  "servidor": { "url": "https://api.osertaotech.com.br" },
+  "tema": {
+    "cor_primaria": "#A8511A",
+    "cor_secundaria": "#3C210B",
+    "cor_fundo_abertura": "#FBF6EA",
+    "fonte": null
+  },
+  "textos": {
+    "boas_vindas": "Seus certificados do Sertão Tech, num só lugar."
+  },
+  "legal": {
+    "privacidade_url": "https://osertaotech.com.br/privacidade",
+    "privacidade_versao": "2026-11",
+    "termos_url": null,
+    "pedido_exclusao_url": "https://wa.me/5586999202231",
+    "suporte_url": "https://osertaotech.com.br"
+  },
+  "modulos": ["certificados"]
+}

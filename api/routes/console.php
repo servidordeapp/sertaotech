@@ -32,3 +32,6 @@ Schedule::command('queue:work --stop-when-empty --max-time=50')
 // O app roda em UTC; as 4h são de Brasília.
 Schedule::job(new BackupBanco())->dailyAt('04:00')->timezone('America/Sao_Paulo');
 Schedule::job(new LimpaBackups())->dailyAt('04:30')->timezone('America/Sao_Paulo');
+
+// Códigos de acesso e sessões do app do participante.
+Schedule::command('app:limpar-acessos')->dailyAt('04:45')->timezone('America/Sao_Paulo');

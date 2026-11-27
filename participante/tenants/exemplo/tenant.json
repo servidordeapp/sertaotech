@@ -1,0 +1,27 @@
+{
+  "esquema": 1,
+  "id": "exemplo",
+  "app": {
+    "nome": "Evento Exemplo",
+    "android_application_id": "br.com.exemplo.participante",
+    "ios_bundle_id": "br.com.exemplo.participante"
+  },
+  "servidor": { "url": "http://10.0.2.2:8000" },
+  "tema": {
+    "cor_primaria": "#145AA0",
+    "cor_secundaria": "#F0A020",
+    "cor_fundo_abertura": "#F0F0FA",
+    "fonte": null
+  },
+  "textos": {
+    "boas_vindas": "Bem-vindo ao Evento Exemplo."
+  },
+  "legal": {
+    "privacidade_url": "https://exemplo.invalid/privacidade",
+    "privacidade_versao": "exemplo-1",
+    "termos_url": null,
+    "pedido_exclusao_url": "mailto:privacidade@exemplo.invalid",
+    "suporte_url": null
+  },
+  "modulos": ["certificados", "exemplo-modulo"]
+}

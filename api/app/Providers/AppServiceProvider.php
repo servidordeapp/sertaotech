@@ -58,5 +58,19 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login-painel', fn (Request $request) => Limit::perMinute(5)->by(
             Str::lower($request->string('email')->toString()).'|'.$request->ip(),
         ));
+
+        // Pedir código: 5 por hora por e-mail e 20 por hora por IP. Só IP juntaria
+        // todo mundo atrás de um NAT; só e-mail deixaria qualquer um esgotar a
+        // cota da pessoa. O código em si já tem 5 tentativas.
+        RateLimiter::for('app-acesso', fn (Request $request) => [
+            Limit::perHour(5)->by('email|'.Str::lower($request->string('email')->toString())),
+            Limit::perHour(20)->by('ip|'.$request->ip()),
+        ]);
+
+        // Verificar: contra varredura de código, por e-mail + IP e por IP.
+        RateLimiter::for('app-verificar', fn (Request $request) => [
+            Limit::perMinute(10)->by('email|'.Str::lower($request->string('email')->toString()).'|'.$request->ip()),
+            Limit::perMinute(30)->by('ip|'.$request->ip()),
+        ]);
     }
 }

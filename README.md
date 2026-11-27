@@ -11,6 +11,7 @@ próprio; esta página é só o índice.
 | `site/` | Site público em Astro (saída estática). É o que está no ar. Ver [`site/README.md`](site/README.md). |
 | `api/` | Serviço de backend em Laravel. Ver [`api/README.md`](api/README.md). |
 | `painel/` | Painel interno (SPA Vue) em `painel.osertaotech.com.br`. Ver [`painel/README.md`](painel/README.md). |
+| `participante/` | App do participante (Flutter): login por e-mail e certificados, gerado por tenant. Build: `./tool/build.sh <tenant> <apk\|appbundle\|run>`. Ver `specs/002-app-participante-mvp/quickstart.md`. |
 | `docker/` | Scripts de init dos containers do `docker-compose.yml`. |
 | `originais/` | Fotos e artes em alta resolução. Locais, fora do git. |
 

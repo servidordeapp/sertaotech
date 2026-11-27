@@ -13,6 +13,11 @@ gerindo seus eventos. Hoje o único tenant é o Sertão Tech; a migração será
 trabalho próprio, e até lá o código novo evita o que a encareceria (ver a seção
 "Multi-tenant" de [`ESPECIFICACAO-CADASTRO-UNICO.md`](ESPECIFICACAO-CADASTRO-UNICO.md)).
 
+**App do participante:** o MVP (login por e-mail e certificados) está em
+`participante/`, em Flutter, com um pacote por tenant escolhido no build
+(`specs/002-app-participante-mvp/`). Ingresso com QR code, agenda e feedback
+entram nele como módulos novos.
+
 ## Onde estamos
 
 Funis de patrocinador e de palestrante/ministrante, inscrições com lista de

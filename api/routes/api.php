@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\App\AcessoController;
+use App\Http\Controllers\App\CertificadosController as AppCertificadosController;
 use App\Http\Controllers\CertificadoPublicoController;
 use App\Http\Controllers\FeedbackPatrocinadorController;
 use App\Http\Controllers\Painel\AuditoriasController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Painel\ReceitasController;
 use App\Http\Controllers\Painel\ResumoOrcamentoController;
 use App\Http\Controllers\Painel\SessaoController;
 use App\Http\Controllers\WaitlistController;
+use App\Http\Middleware\AutenticaParticipante;
 use Illuminate\Support\Facades\Route;
 
 Route::post('lista-de-espera/{tipo}', [WaitlistController::class, 'store'])
@@ -34,6 +37,21 @@ Route::get('certificados/{codigo}', [CertificadoPublicoController::class, 'show'
 Route::post('certificados/{codigo}/acesso', [CertificadoPublicoController::class, 'acesso'])
     ->where('codigo', '[A-Za-z0-9-]{1,30}')
     ->middleware('throttle:30,1');
+
+/*
+ * App do participante (Flutter). Sessão por token opaco no Bearer, sem cookie e
+ * fora do Sanctum: o token daqui não abre o painel, e o cookie do painel não
+ * abre isto. O acesso responde igual para e-mail conhecido e desconhecido.
+ */
+Route::prefix('app')->group(function (): void {
+    Route::post('acesso', [AcessoController::class, 'acesso'])->middleware('throttle:app-acesso');
+    Route::post('acesso/verificar', [AcessoController::class, 'verificar'])->middleware('throttle:app-verificar');
+
+    Route::middleware(AutenticaParticipante::class)->group(function (): void {
+        Route::delete('sessao', [AcessoController::class, 'sair']);
+        Route::get('certificados', [AppCertificadosController::class, 'index']);
+    });
+});
 
 /*
  * Painel (painel.osertaotech.com.br). Sessão por cookie, não token: quem
