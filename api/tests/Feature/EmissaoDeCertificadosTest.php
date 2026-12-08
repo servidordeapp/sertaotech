@@ -147,3 +147,15 @@ test('só o admin emite e vê a prévia', function () {
     $this->actingAs($usuario)->postJson('/api/painel/certificados/2026/emitir', ['confirmar' => true])->assertForbidden();
     $this->actingAs($usuario)->postJson("/api/painel/certificados/2026/emitir/{$certificado->id}")->assertForbidden();
 });
+
+test('o modelo de 2025 sai assinado pelo responsável da edição e sem a UFDPar', function () {
+    $html = fn (int $ano): string => view('certificados.'.$ano, [
+        'certificado' => new Certificado(['nome' => 'Fulano', 'tipo' => 'participante', 'carga_horaria' => 4, 'codigo' => 'ST'.$ano.'-X']),
+        'edicao'      => config('certificados.edicoes.'.$ano),
+        'emissor'     => ['responsavel' => 'Do Env', 'razao_social' => null, 'cnpj' => null],
+        'qrCode'      => '',
+    ])->render();
+
+    expect($html(2025))->toContain('Bruno dos Santos Oliveira')->not->toContain('UFDPar')->not->toContain('Do Env')
+        ->and($html(2026))->toContain('Do Env')->toContain('UFDPar');
+});

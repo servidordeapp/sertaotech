@@ -153,7 +153,7 @@ não sequenciais. Gerado em `Certificado::novoCodigo()`.
   dompdf só lê PNG com a extensão GD, que o servidor pode não ter. O QR Code é
   SVG pelo mesmo motivo.
 - **Assinatura:** o nome do responsável em fonte cursiva (Italianno, OFL) sobre a linha, com o nome em fonte normal embaixo. Sem imagem, então nenhuma assinatura real entra no git. Monotype Corsiva é proprietária, por isso não vai no repositório.
-- **Curso:** o Bacharelado em Inteligência Artificial da UFDPar ainda não tem logo. O nome do curso, em texto, ocupa o lugar do logo em "Realização", ao lado de PHP Women Piauí. Quando o logo existir, troca o `<div class="curso">` por uma `<img>` em `api/resources/certificados/`.
+- **Curso:** só aparece com `parceria_ufdpar` na config da edição (2026; em 2025 a UFDPar não era parceira). O Bacharelado em Inteligência Artificial da UFDPar ainda não tem logo. O nome do curso, em texto, ocupa o lugar do logo em "Realização", ao lado de PHP Women Piauí. Quando o logo existir, troca o `<div class="curso">` por uma `<img>` em `api/resources/certificados/`.
 
 ## Imutabilidade
 
@@ -284,7 +284,7 @@ Variáveis do `.env` da API:
 
 | Variável | Para quê |
 |---|---|
-| `CERTIFICADO_RESPONSAVEL` | Nome impresso na assinatura |
+| `CERTIFICADO_RESPONSAVEL` | Nome impresso na assinatura, salvo quando a edição define `responsavel` em `config/certificados.php` (2025: Bruno dos Santos Oliveira) |
 | `CERTIFICADO_RAZAO_SOCIAL` | Rodapé do PDF |
 | `CERTIFICADO_CNPJ` | Rodapé do PDF |
 | `CERTIFICADO_URL_VALIDACAO` | Para onde o QR Code aponta. Padrão: `https://osertaotech.com.br/certificado/validar` |

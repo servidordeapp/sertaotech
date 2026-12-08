@@ -5,7 +5,7 @@
     estende este e muda só o que for da edição (por ora, a cor de destaque).
 
     Recebe: $certificado (App\Models\Certificado), $edicao (config da edição),
-    $emissor (config do emissor) e $qrCode (data URI do SVG).
+    $emissor (config do emissor; `responsavel` da edição tem prioridade) e $qrCode (data URI do SVG).
 --}}
 @php
     $data = \Illuminate\Support\Carbon::parse($edicao['data'])->locale('pt_BR')->translatedFormat('j \d\e F \d\e Y');
@@ -14,6 +14,7 @@
     $marca = '<strong>Sertão&nbsp;Tech</strong>';
     $evento = 'da '.$edicao['edicao'].' edição do '.$marca;
     $realizacao = 'realizada em '.$data.', '.str_replace(' - ', '&nbsp;-&nbsp;', e($edicao['local']));
+    $responsavel = $edicao['responsavel'] ?? $emissor['responsavel'];
     $titulo = $certificado->titulo !== null ? '“'.e($certificado->titulo).'”' : null;
     // Nome longo quebraria a linha: "Maria Katriane de Sousa da Silva Oliveira" tem 41 letras.
     $tamanhoDoNome = mb_strlen($certificado->nome) > 32 ? 22 : 28;
@@ -106,7 +107,9 @@
             <tr>
                 <td><img src="{{ resource_path('certificados/phppi.jpg') }}" alt="PHP Piauí"></td>
                 <td><img src="{{ resource_path('certificados/phpwomen-piaui.jpg') }}" alt="PHP Women Piauí"></td>
-                <td><div class="curso">Bacharelado em<br>Inteligência Artificial<small>UFDPar</small></div></td>
+                @if ($edicao['parceria_ufdpar'] ?? false)
+                    <td><div class="curso">Bacharelado em<br>Inteligência Artificial<small>UFDPar</small></div></td>
+                @endif
             </tr>
         </table>
     </div>
@@ -138,9 +141,9 @@
     </div>
 
     <div class="assinatura">
-        <div class="rubrica">{{ $emissor['responsavel'] }}</div>
+        <div class="rubrica">{{ $responsavel }}</div>
         <div class="linha"></div>
-        <div class="quem">{{ $emissor['responsavel'] }}</div>
+        <div class="quem">{{ $responsavel }}</div>
         <div class="papel">Organização · Sertão Tech</div>
     </div>
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 /*
  * O que vai impresso em cada edição. Edição nova ganha uma entrada aqui e um
  * modelo Blade. Edição sem entrada não prepara certificado.
+ * `responsavel` (opcional) sobrescreve o emissor.responsavel na assinatura.
  *
  * Atividades com o mesmo `horario` aconteceram ao mesmo tempo: o certificado
  * recusa as duas juntas.
@@ -28,15 +29,19 @@ return [
             'edicao' => '1ª',
             'data'   => '2025-08-22',
             // Vai no meio da frase: "realizada em 22 de agosto de 2025, na ...".
-            'local'             => 'na Uninassau, em Parnaíba - PI',
+            'local' => 'na Uninassau, em Parnaíba - PI',
+            // Quem assina em 2025 não é o responsável do .env.
+            'responsavel'       => 'Bruno dos Santos Oliveira',
             'carga_evento'      => 4,
             'carga_organizacao' => 4,
             'atividades'        => [],
         ],
         2026 => [
-            'edicao'            => '2ª',
-            'data'              => '2026-10-09',
-            'local'             => 'na Universidade Federal do Delta do Parnaíba (UFDPar), em Parnaíba - PI',
+            'edicao' => '2ª',
+            'data'   => '2026-10-09',
+            'local'  => 'na Universidade Federal do Delta do Parnaíba (UFDPar), em Parnaíba - PI',
+            // Em "Realização", ao lado de PHP Women Piauí. Em 2025 a UFDPar não era parceira.
+            'parceria_ufdpar'   => true,
             'carga_evento'      => 8,
             'carga_organizacao' => 18,
             // Fonte: grade de site/src/pages/2026/index.astro.
