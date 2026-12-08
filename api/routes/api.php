@@ -8,6 +8,7 @@ use App\Http\Controllers\CertificadoPublicoController;
 use App\Http\Controllers\FeedbackPatrocinadorController;
 use App\Http\Controllers\Painel\AuditoriasController;
 use App\Http\Controllers\Painel\CertificadosController;
+use App\Http\Controllers\Painel\CronogramaController;
 use App\Http\Controllers\Painel\DespesasController;
 use App\Http\Controllers\Painel\EdicoesController;
 use App\Http\Controllers\Painel\EmailsController;
@@ -114,6 +115,17 @@ Route::prefix('painel')->group(function (): void {
             Route::delete('palestrantes/{palestrante}', [PalestrantesController::class, 'destroy']);
             Route::post('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'anexarFoto']);
             Route::delete('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'removerFoto']);
+        });
+
+        Route::middleware('can:painel-palestrantes')->prefix('cronograma')->group(function (): void {
+            Route::get('{edicao:ano}', [CronogramaController::class, 'index']);
+            Route::post('{edicao:ano}', [CronogramaController::class, 'store']);
+            Route::post('{edicao:ano}/gerar', [CronogramaController::class, 'gerar']);
+            Route::get('{edicao:ano}/link', [CronogramaController::class, 'link']);
+            Route::post('{edicao:ano}/link', [CronogramaController::class, 'novoLink']);
+            Route::delete('{edicao:ano}/link', [CronogramaController::class, 'desligarLink']);
+            Route::patch('slots/{slot}', [CronogramaController::class, 'update']);
+            Route::delete('slots/{slot}', [CronogramaController::class, 'destroy']);
         });
 
         Route::middleware('can:painel-pessoas')->group(function (): void {

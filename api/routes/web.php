@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\CronogramaPublicoController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -22,3 +23,8 @@ Route::get('/', fn (): JsonResponse => response()->json([
         'laravel' => app()->version(),
     ],
 ], options: JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+
+// Link de parceiros: o token é a chave. Limite por IP contra adivinhação.
+Route::get('cronograma/{token}', [CronogramaPublicoController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('cronograma.publico');

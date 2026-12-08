@@ -31,6 +31,7 @@ const GRUPOS = [
   {
     rotulo: 'Evento',
     itens: [
+      { nome: 'cronograma', rotulo: 'Cronograma', icone: 'pi-calendar' },
       { nome: 'metricas', rotulo: 'Métricas', icone: 'pi-chart-bar' },
       { nome: 'apresentacoes', rotulo: 'Apresentações', icone: 'pi-desktop' },
       { nome: 'feedback', rotulo: 'Feedback', icone: 'pi-comments' },
