@@ -28,6 +28,14 @@ export const MATERIAIS = [
   },
   {
     grupo: 2027,
+    titulo: 'Sponsorship kit 2027 (inglês)',
+    descricao: 'Kit de patrocínio 2027 em inglês, com os valores das cotas.',
+    tipo: 'deck',
+    caminho: '/midia-kit/2027-en',
+    temPdf: true,
+  },
+  {
+    grupo: 2027,
     titulo: 'Kit para parceiros 2027',
     descricao: 'Mesmo kit, sem os valores das cotas. Para apresentar a instituições e parceiros.',
     tipo: 'deck',
