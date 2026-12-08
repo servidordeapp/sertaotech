@@ -85,7 +85,6 @@ async function salva() {
   erroGeral.value = '';
 
   if (!campos.nome.trim()) erros.value.nome = ['Informe o nome.'];
-  if (!campos.email.trim()) erros.value.email = ['Informe o e-mail.'];
   if (Object.keys(erros.value).length) {
     mostraErro({ erros: erros.value });
     return;
@@ -96,7 +95,7 @@ async function salva() {
   try {
     const corpo = {
       nome: campos.nome.trim(),
-      email: campos.email.trim(),
+      email: vazioParaNulo(campos.email),
       whatsapp: vazioParaNulo(campos.whatsapp),
       linkedin: vazioParaNulo(campos.linkedin),
       empresa: vazioParaNulo(campos.empresa),

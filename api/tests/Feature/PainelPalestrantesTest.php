@@ -404,3 +404,10 @@ test('quem só vê o próprio tipo e edição encerrada continuam travados no pe
 
     expect($pessoa->fresh()?->cidade)->toBeNull();
 });
+
+test('o e-mail é opcional no cadastro, inclusive para duas fichas na mesma edição', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->postJson('/api/painel/palestrantes/2027', ['nome' => 'Sem Email'])->assertCreated()->assertJsonPath('data.email', null);
+    $this->postJson('/api/painel/palestrantes/2027', ['nome' => 'Outro', 'email' => null])->assertCreated();
+});

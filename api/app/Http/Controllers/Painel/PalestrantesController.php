@@ -96,7 +96,7 @@ class PalestrantesController extends Controller
         if ($palestrante->pessoa_id === null || $emailMudou) {
             // Ficha antiga ou e-mail corrigido: acha a pessoa de novo. Ambíguo fica sem pessoa.
             $nome   = $request->string('nome')->toString() ?: ($palestrante->pessoa->nome ?? $palestrante->nome);
-            $pessoa = Pessoa::vincula($request->string('email')->toString() ?: $palestrante->email, $nome);
+            $pessoa = Pessoa::vincula($request->string('email')->toString() ?: ($palestrante->email ?? ''), $nome);
 
             $resto['pessoa_id'] = $pessoa?->id;
         } else {
@@ -206,9 +206,11 @@ class PalestrantesController extends Controller
     private function regras(string $presenca, Edicao $edicao, ?Palestrante $atual = null): array
     {
         return [
-            'nome'  => [$presenca, 'string', 'max:120'],
+            'nome' => [$presenca, 'string', 'max:120'],
+            // e-mail opcional por ora; volta a 'required' no cadastro quando for exigido de novo.
             'email' => [
-                $presenca,
+                'sometimes',
+                'nullable',
                 'email:rfc',
                 'max:254',
                 Rule::unique('palestrantes')->where('edicao_id', $edicao->id)->ignore($atual?->id),
