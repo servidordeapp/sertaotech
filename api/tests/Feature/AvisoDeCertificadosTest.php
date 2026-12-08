@@ -180,3 +180,28 @@ test('o aviso espera quando as últimas 24h já gastaram o teto menos a reserva'
     (new ReservaListaDeEspera())->handle($job, $segue);
     expect($passou)->toBeFalse()->and($job->soltoEm)->toBe(600);
 });
+
+test('reenviar alcança só quem foi avisado há mais de um dia e não abriu o certificado', function () {
+    Queue::fake();
+    $edicaoId = Edicao::query()->where('ano', 2026)->value('id');
+
+    $cria = function (string $email, ?string $acessadoEm, string $avisadoHa) use ($edicaoId): int {
+        Certificado::factory()->emitido()->create(['email' => $email, 'acessado_em' => $acessadoEm]);
+
+        return (int) DB::table('avisos_certificado')->insertGetId([
+            'edicao_id'  => $edicaoId, 'email' => $email, 'enviado_em' => now()->sub($avisadoHa),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    };
+
+    $semAcesso = $cria('nao-abriu@example.com', null, '2 days');
+    $cria('abriu@example.com', now()->toDateTimeString(), '2 days');
+    $cria('recente@example.com', null, '1 hour');
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/api/painel/certificados/2026/reenviar', ['confirmar' => true])
+        ->assertJsonPath('enfileirados', 1);
+
+    Queue::assertPushed(AvisaCertificado::class, 1);
+    expect(DB::table('avisos_certificado')->where('id', $semAcesso)->value('enviado_em'))->toBeNull();
+});

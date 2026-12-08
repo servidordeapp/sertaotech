@@ -220,6 +220,7 @@ async function copiaLink(linha) {
         <Button label="Adicionar" icon="pi pi-plus" severity="secondary" outlined @click="formulario = {}" />
         <Button label="Emitir rascunhos" icon="pi pi-verified" :disabled="!resumo?.rascunhos" @click="confirmando = 'emitir'" />
         <Button label="Avisar por e-mail" icon="pi pi-send" :disabled="!resumo?.emitidos" @click="confirmando = 'avisar'" />
+        <Button label="Reenviar a quem não abriu" icon="pi pi-replay" severity="secondary" outlined :disabled="!resumo?.avisados" @click="confirmando = 'reenviar'" />
       </div>
     </template>
 
@@ -434,13 +435,17 @@ async function copiaLink(linha) {
       :visible="Boolean(confirmando)"
       modal
       :draggable="false"
-      :header="confirmando === 'emitir' ? 'Emitir os rascunhos?' : 'Avisar por e-mail?'"
+      :header="{ emitir: 'Emitir os rascunhos?', reenviar: 'Reenviar o aviso?' }[confirmando] ?? 'Avisar por e-mail?'"
       :style="{ width: '30rem', maxWidth: 'calc(100vw - 2rem)' }"
       @update:visible="confirmando = null"
     >
       <template v-if="confirmando === 'emitir'">
         <p>{{ resumo?.rascunhos }} rascunho(s) da edição {{ ano }} viram documento: ganham código e PDF e não mudam mais. Erro depois disso só se corrige revogando e emitindo outro.</p>
         <Message severity="warn" :closable="false">Antes da edição inteira, emita um certificado de teste pelo botão da linha e confira o PDF.</Message>
+      </template>
+      <template v-else-if="confirmando === 'reenviar'">
+        <p>Quem recebeu o aviso e não abriu nenhum certificado do e-mail recebe o aviso de novo. Quem já abriu fica de fora, e quem foi avisado há menos de 24 horas também.</p>
+        <Message severity="info" :closable="false">Vale o mesmo teto da fila: só envia enquanto as últimas 24h tiverem menos de 70 e-mails.</Message>
       </template>
       <template v-else>
         <p>Cada e-mail com certificado emitido e ainda não avisado recebe um aviso, uma vez só. Quem já foi avisado fica de fora.</p>
@@ -450,7 +455,7 @@ async function copiaLink(linha) {
       <template #footer>
         <Button label="Cancelar" severity="secondary" text @click="confirmando = null" />
         <Button v-if="confirmando === 'avisar'" label="Avisar amanhã cedo" severity="secondary" outlined :loading="ocupado === confirmando" @click="confirma(true)" />
-        <Button :label="confirmando === 'emitir' ? 'Emitir' : 'Avisar'" :loading="ocupado === confirmando" @click="confirma(false)" />
+        <Button :label="{ emitir: 'Emitir', reenviar: 'Reenviar' }[confirmando] ?? 'Avisar'" :loading="ocupado === confirmando" @click="confirma(false)" />
       </template>
     </Dialog>
 

@@ -15,6 +15,7 @@ use App\Models\Participante;
 use App\Models\Pessoa;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -138,6 +139,43 @@ class CertificadosController extends Controller
         Auditoria::registra($request, 'certificados.avisou', $enfileirados.' em '.$edicao->ano);
 
         return response()->json(['enfileirados' => $enfileirados]);
+    }
+
+    /**
+     * Segundo aviso para quem recebeu o primeiro e não abriu nenhum certificado
+     * do e-mail (`acessado_em` vazio em todos). Reabre o aviso e reenfileira o
+     * mesmo job. Quem foi avisado há menos de 24h fica de fora: protege de clique
+     * duplo e de aviso que ainda nem chegou.
+     */
+    public function reenviar(Request $request, Edicao $edicao): JsonResponse
+    {
+        $request->validate(['confirmar' => ['accepted']]);
+
+        $certificadosDoAviso = fn (QueryBuilder $consulta): QueryBuilder => $consulta
+            ->from('certificados as c')
+            ->whereColumn('c.edicao_id', 'a.edicao_id')
+            ->whereColumn('c.email', 'a.email')
+            ->whereNotNull('c.emitido_em')
+            ->whereNull('c.revogado_em')
+            ->whereNull('c.anonimizado_em');
+
+        /** @var list<int> $avisoIds */
+        $avisoIds = DB::table('avisos_certificado as a')
+            ->where('a.edicao_id', $edicao->id)
+            ->where('a.enviado_em', '<', now()->subDay())
+            ->whereExists($certificadosDoAviso)
+            ->whereNotExists(fn (QueryBuilder $consulta): QueryBuilder => $certificadosDoAviso($consulta)->whereNotNull('c.acessado_em'))
+            ->pluck('a.id')
+            ->all();
+
+        foreach ($avisoIds as $avisoId) {
+            DB::table('avisos_certificado')->where('id', $avisoId)->update(['enviado_em' => null, 'updated_at' => now()]);
+            AvisaCertificado::dispatch($avisoId);
+        }
+
+        Auditoria::registra($request, 'certificados.reenviou', count($avisoIds).' em '.$edicao->ano);
+
+        return response()->json(['enfileirados' => count($avisoIds)]);
     }
 
     /**
