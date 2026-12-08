@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -105,7 +106,10 @@ class CertificadosController extends Controller
      */
     public function avisar(Request $request, Edicao $edicao): JsonResponse
     {
-        $request->validate(['confirmar' => ['accepted']]);
+        $request->validate(['confirmar' => ['accepted'], 'amanha_cedo' => ['boolean']]);
+
+        // Hoje a cota do dia pode estar gasta: "amanhã cedo" adia a fila para as 8h, no fuso do evento.
+        $quando = $request->boolean('amanha_cedo') ? Carbon::tomorrow('America/Fortaleza')->setTime(8, 0) : null;
 
         $emails = $edicao->certificados()
             ->whereNotNull('emitido_em')
@@ -126,7 +130,7 @@ class CertificadosController extends Controller
             if ($inseriu === 1) {
                 /** @var int $avisoId */
                 $avisoId = DB::table('avisos_certificado')->where('edicao_id', $edicao->id)->where('email', $email)->value('id');
-                AvisaCertificado::dispatch($avisoId);
+                AvisaCertificado::dispatch($avisoId)->delay($quando);
                 $enfileirados++;
             }
         }

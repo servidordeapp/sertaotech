@@ -3,15 +3,16 @@
 declare(strict_types=1);
 
 use App\Jobs\AvisaCertificado;
+use App\Jobs\Middleware\ReservaListaDeEspera;
 use App\Mail\CertificadoDisponivel;
 use App\Models\Certificado;
 use App\Models\Edicao;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\RateLimiter;
 
 uses(RefreshDatabase::class);
 
@@ -132,15 +133,6 @@ test('falha no envio desmarca o aviso para a fila tentar de novo', function () {
     expect(DB::table('avisos_certificado')->where('id', $aviso)->value('enviado_em'))->toBeNull();
 });
 
-test('o limitador dos certificados reserva 30 por dia para a lista de espera', function () {
-    config(['mail.limite_diario' => 100]);
-
-    $limite = RateLimiter::limiter('certificados');
-
-    expect($limite)->not->toBeNull()
-        ->and($limite?->__invoke()->maxAttempts)->toBe(70);
-});
-
 test('o resumo do painel conta avisados e avisos na fila', function () {
     DB::table('avisos_certificado')->where('id', avisoDe('a@example.com'))->update(['enviado_em' => now()]);
     avisoDe('b@example.com');
@@ -149,4 +141,42 @@ test('o resumo do painel conta avisados e avisos na fila', function () {
         ->getJson('/api/painel/certificados/2026')
         ->assertJsonPath('resumo.avisados', 1)
         ->assertJsonPath('resumo.avisos_na_fila', 1);
+});
+
+test('avisar amanhã cedo adia a fila para as 8h de Fortaleza', function () {
+    Queue::fake();
+    Certificado::factory()->emitido()->create(['email' => 'ana@example.com']);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson('/api/painel/certificados/2026/avisar', ['confirmar' => true, 'amanha_cedo' => true])
+        ->assertJsonPath('enfileirados', 1);
+
+    Queue::assertPushed(AvisaCertificado::class, fn (AvisaCertificado $job): bool => $job->delay instanceof DateTimeInterface
+        && Carbon::instance($job->delay)->equalTo(Carbon::tomorrow('America/Fortaleza')->setTime(8, 0)));
+});
+
+test('o aviso espera quando as últimas 24h já gastaram o teto menos a reserva', function () {
+    config(['mail.limite_diario' => 32]);
+    $job = new class () {
+        public ?int $soltoEm = null;
+
+        public function release(int $delay): void
+        {
+            $this->soltoEm = $delay;
+        }
+    };
+
+    $registra = fn (int $quantos) => DB::table('emails_enviados')->insert(array_fill(0, $quantos, ['para' => 'x@example.com', 'assunto' => 'x', 'enviado_em' => now()]));
+    $passou   = false;
+    $segue    = function () use (&$passou): void {
+        $passou = true;
+    };
+
+    (new ReservaListaDeEspera())->handle($job, $segue);
+    expect($passou)->toBeTrue();
+
+    $passou = false;
+    $registra(2);
+    (new ReservaListaDeEspera())->handle($job, $segue);
+    expect($passou)->toBeFalse()->and($job->soltoEm)->toBe(600);
 });

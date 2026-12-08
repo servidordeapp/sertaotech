@@ -158,11 +158,11 @@ async function previa(tipoDaPrevia) {
   }
 }
 
-async function confirma() {
+async function confirma(amanhaCedo = false) {
   const acao = confirmando.value;
-  const feito = await executa(acao, () => api(`/api/painel/certificados/${ano.value}/${acao}`, { metodo: 'POST', corpo: { confirmar: true } }), (r) => (acao === 'emitir'
+  const feito = await executa(acao, () => api(`/api/painel/certificados/${ano.value}/${acao}`, { metodo: 'POST', corpo: { confirmar: true, amanha_cedo: amanhaCedo } }), (r) => (acao === 'emitir'
     ? `${r.enfileirados} certificado(s) na fila de emissão`
-    : `${r.enfileirados} aviso(s) na fila de e-mail`));
+    : `${r.enfileirados} aviso(s) na fila de e-mail${amanhaCedo ? ', para amanhã às 8h' : ''}`));
 
   if (feito) confirmando.value = null;
 }
@@ -444,12 +444,13 @@ async function copiaLink(linha) {
       </template>
       <template v-else>
         <p>Cada e-mail com certificado emitido e ainda não avisado recebe um aviso, uma vez só. Quem já foi avisado fica de fora.</p>
-        <Message severity="info" :closable="false">A fila envia até 70 por dia, para não travar as confirmações da lista de espera.</Message>
+        <Message severity="info" :closable="false">A fila só envia enquanto as últimas 24h tiverem menos de 70 e-mails (contando os da lista de espera), para não travar as confirmações. O que passar disso espera.</Message>
       </template>
 
       <template #footer>
         <Button label="Cancelar" severity="secondary" text @click="confirmando = null" />
-        <Button :label="confirmando === 'emitir' ? 'Emitir' : 'Avisar'" :loading="ocupado === confirmando" @click="confirma" />
+        <Button v-if="confirmando === 'avisar'" label="Avisar amanhã cedo" severity="secondary" outlined :loading="ocupado === confirmando" @click="confirma(true)" />
+        <Button :label="confirmando === 'emitir' ? 'Emitir' : 'Avisar'" :loading="ocupado === confirmando" @click="confirma(false)" />
       </template>
     </Dialog>
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Jobs\Middleware\ReservaListaDeEspera;
 use App\Mail\CertificadoDisponivel;
 use App\Models\Certificado;
 use App\Models\Edicao;
@@ -37,14 +38,14 @@ class AvisaCertificado implements ShouldQueue
     }
 
     /**
-     * O limitador dos certificados vem primeiro: se ele segurar o job, o do
-     * `smtp` nem é tocado, e a cota da lista de espera fica intacta.
+     * A reserva vem primeiro: se ela segurar o job, o limitador `smtp` nem é
+     * tocado, e a cota da lista de espera fica intacta.
      *
      * @return list<object>
      */
     public function middleware(): array
     {
-        return [new RateLimited('certificados'), new RateLimited('smtp')];
+        return [new ReservaListaDeEspera(), new RateLimited('smtp')];
     }
 
     public function retryUntil(): DateTimeInterface
