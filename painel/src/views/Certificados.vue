@@ -141,8 +141,8 @@ async function executa(chave, acao, sucesso) {
   }
 }
 
-function preparar() {
-  executa('preparar', () => api(`/api/painel/certificados/${ano.value}/preparar`, { metodo: 'POST' }), (r) => (r.criados
+function preparar(incluirAusentes = false) {
+  executa('preparar', () => api(`/api/painel/certificados/${ano.value}/preparar`, { metodo: 'POST', corpo: { incluir_ausentes: incluirAusentes } }), (r) => (r.criados
     ? `${r.criados} rascunho(s) novo(s)`
     : 'Nada novo: todo mundo com check-in ou cupom já tem rascunho'));
 }
@@ -215,7 +215,8 @@ async function copiaLink(linha) {
   >
     <template #acoes>
       <div class="acoes">
-        <Button label="Preparar" icon="pi pi-sync" severity="secondary" outlined :loading="ocupado === 'preparar'" @click="preparar" />
+        <Button label="Preparar" icon="pi pi-sync" severity="secondary" outlined :loading="ocupado === 'preparar'" @click="preparar(false)" />
+        <Button label="Preparar com inscritos sem check-in" icon="pi pi-users" severity="secondary" outlined :loading="ocupado === 'preparar'" @click="preparar(true)" />
         <Button label="Adicionar" icon="pi pi-plus" severity="secondary" outlined @click="formulario = {}" />
         <Button label="Emitir rascunhos" icon="pi pi-verified" :disabled="!resumo?.rascunhos" @click="confirmando = 'emitir'" />
         <Button label="Avisar por e-mail" icon="pi pi-send" :disabled="!resumo?.emitidos" @click="confirmando = 'avisar'" />

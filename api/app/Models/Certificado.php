@@ -155,9 +155,12 @@ class Certificado extends Model
      * o que foi descartado: a chave única ignora a linha que já existe.
      *
      * @param  array{carga_evento: int, carga_organizacao: int}  $config
+     * Com `$incluiAusentes`, todo inscrito ganha o de participante, mesmo sem
+     * check-in: a entrega do certificado vira mais um contato com quem se inscreveu.
+     *
      * @return int quantos rascunhos novos
      */
-    public static function prepara(Edicao $edicao, array $config): int
+    public static function prepara(Edicao $edicao, array $config, bool $incluiAusentes = false): int
     {
         $agora  = now();
         $linhas = [];
@@ -170,7 +173,7 @@ class Certificado extends Model
         foreach ($participantes as $participante) {
             $tipos = [];
 
-            if ($participante->compareceu) {
+            if ($participante->compareceu || $incluiAusentes) {
                 $tipos['participante'] = $config['carga_evento'];
             }
 

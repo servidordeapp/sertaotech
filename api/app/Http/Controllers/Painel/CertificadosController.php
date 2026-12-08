@@ -67,9 +67,12 @@ class CertificadosController extends Controller
 
     public function preparar(Request $request, Edicao $edicao): JsonResponse
     {
-        $criados = Certificado::prepara($edicao, $this->configDa($edicao));
+        $request->validate(['incluir_ausentes' => ['sometimes', 'boolean']]);
+        $ausentes = $request->boolean('incluir_ausentes');
 
-        Auditoria::registra($request, 'certificados.preparou', $criados.' em '.$edicao->ano);
+        $criados = Certificado::prepara($edicao, $this->configDa($edicao), $ausentes);
+
+        Auditoria::registra($request, 'certificados.preparou', $criados.' em '.$edicao->ano.($ausentes ? ' (com inscritos sem check-in)' : ''));
 
         return response()->json(['criados' => $criados]);
     }

@@ -48,6 +48,11 @@ A situação sai de `Certificado::situacao()`, a partir das colunas `emitido_em`
      `ORGANIZACAO`, com ou sem check-in, porque cupom sem check-in pode ser de
      quem cancelou e a revisão decide.
 
+   - opcionalmente, de participante também para quem se inscreveu e não fez
+     check-in, com a mesma carga horária e o mesmo texto: botão "Preparar com
+     inscritos sem check-in" (`incluir_ausentes`). A entrega do certificado vira
+     mais um contato com o inscrito.
+
    Ingresso anonimizado fica de fora. Rodar de novo só cria o que falta: não
    duplica e não recria o que foi descartado.
 
@@ -255,7 +260,7 @@ Painel, todas com `can:painel-admin`:
 | Método | Rota | Para quê |
 |---|---|---|
 | GET | `/api/painel/certificados/{ano}` | Lista com filtros (`tipo`, `situacao`, `atividade`, `busca`), resumo e atividades da edição |
-| POST | `/api/painel/certificados/{ano}/preparar` | Cria os rascunhos que faltam |
+| POST | `/api/painel/certificados/{ano}/preparar` | Cria os rascunhos que faltam. `incluir_ausentes: true` inclui inscritos sem check-in |
 | POST | `/api/painel/certificados/{ano}` | Adiciona: com `participante_id` ou com `nome` e `email` |
 | PATCH | `/api/painel/certificados/{id}` | Revisa um rascunho |
 | DELETE | `/api/painel/certificados/{id}` | Descarta um rascunho |

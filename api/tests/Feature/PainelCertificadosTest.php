@@ -79,6 +79,17 @@ test('preparar tira o tipo do cupom e ignora faltante e anonimizado', function (
     expect(Auditoria::query()->where('acao', 'certificados.preparou')->value('alvo'))->toBe('4 em 2026');
 });
 
+test('preparar com incluir_ausentes cria participante para quem faltou ao check-in', function () {
+    Participante::factory()->create(['nome' => 'Faltou', 'compareceu' => false, 'check_in_em' => null]);
+    Participante::factory()->create(['nome' => 'Anônimo', 'compareceu' => false, 'anonimizado_em' => now()]);
+
+    $usuario = User::factory()->create();
+    $this->actingAs($usuario)->postJson('/api/painel/certificados/2026/preparar')->assertJsonPath('criados', 0);
+    $this->actingAs($usuario)->postJson('/api/painel/certificados/2026/preparar', ['incluir_ausentes' => true])->assertJsonPath('criados', 1);
+
+    expect(Certificado::query()->pluck('nome')->all())->toBe(['Faltou']);
+});
+
 test('preparar duas vezes não duplica e não recria o descartado', function () {
     Participante::factory()->count(2)->create();
 
