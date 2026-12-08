@@ -16,6 +16,9 @@ export const ETAPAS = [
 /** Quem está no palco: o custo desta turma é o que a edição já assumiu. */
 export const CONFIRMADAS = ['confirmado', 'material', 'logistica', 'palestrou'];
 
+/** Quem recusou ou cancelou: fora do funil, não ocupa slot. */
+export const SAIDAS = ['recusou', 'cancelou'];
+
 export const GENEROS = [
   { valor: 'feminino', rotulo: 'Feminino' },
   { valor: 'masculino', rotulo: 'Masculino' },

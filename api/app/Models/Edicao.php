@@ -42,6 +42,12 @@ class Edicao extends Model
         return $this->hasMany(Palestrante::class);
     }
 
+    /** @return HasMany<Slot, $this> */
+    public function slots(): HasMany
+    {
+        return $this->hasMany(Slot::class);
+    }
+
     /** A atual é a de maior ano; edição nova entra por migration, quando o ciclo virar. */
     public function ehAtual(): bool
     {

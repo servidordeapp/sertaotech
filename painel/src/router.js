@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { auth, carregaSessao, telaInicial } from './auth.js';
 import Login from './views/Login.vue';
 import Apresentacoes from './views/Apresentacoes.vue';
+import Cronograma from './views/Cronograma.vue';
 import Certificados from './views/Certificados.vue';
 import Inscricoes from './views/Inscricoes.vue';
 import Emails from './views/Emails.vue';
@@ -45,6 +46,12 @@ export const router = createRouter({
       path: '/palestrantes',
       name: 'palestrantes',
       component: Palestrantes,
+      meta: { papeis: ['admin', 'curadoria'], porEdicao: true },
+    },
+    {
+      path: '/cronograma',
+      name: 'cronograma',
+      component: Cronograma,
       meta: { papeis: ['admin', 'curadoria'], porEdicao: true },
     },
     { path: '/metricas', name: 'metricas', component: Metricas, meta: { papeis: COM_INSCRICOES } },
