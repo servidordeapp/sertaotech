@@ -22,6 +22,9 @@ class EdicoesController extends Controller
         ]));
     }
 
+    /** Cada meta é de um módulo: quem não gerencia o módulo não mexe na meta dele. */
+    private const PERMISSAO_DA_META = ['meta_palestrantes' => 'palestrantes.gerir', 'meta_receita_centavos' => 'receitas.gerir'];
+
     /** Metas da edição, cadastradas pelo dashboard. Nulo apaga a meta. */
     public function metas(Request $request, Edicao $edicao): JsonResponse
     {
@@ -30,13 +33,18 @@ class EdicoesController extends Controller
 
         abort_unless($edicao->editavelPor($usuario), 403, 'Esta edição está encerrada: só leitura.');
 
+        foreach (self::PERMISSAO_DA_META as $campo => $permissao) {
+            abort_if($request->has($campo) && $usuario->cannot($permissao), 403);
+        }
+
         /** @var array<string, int|null> $metas */
         $metas = $request->validate([
-            'meta_palestrantes' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:500'],
+            'meta_palestrantes'     => ['sometimes', 'nullable', 'integer', 'min:1', 'max:500'],
+            'meta_receita_centavos' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2000000000'],
         ]);
 
         $edicao->update($metas);
 
-        return response()->json(['meta_palestrantes' => $edicao->meta_palestrantes]);
+        return response()->json($edicao->only(array_keys(self::PERMISSAO_DA_META)));
     }
 }
