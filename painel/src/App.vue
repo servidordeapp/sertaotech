@@ -101,7 +101,10 @@ async function sair() {
   router.push({ name: 'login' });
 }
 
-const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }];
+const opcoesDaConta = [
+  { label: 'Perfil', icon: 'pi pi-user', command: () => router.push({ name: 'perfil' }) },
+  { label: 'Sair', icon: 'pi pi-sign-out', command: sair },
+];
 </script>
 
 <template>
@@ -161,7 +164,8 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
             aria-controls="menu-da-conta"
             @click="menu.toggle($event)"
           >
-            <span class="conta__iniciais">{{ iniciais }}</span>
+            <img v-if="auth.usuario.foto_url" :src="auth.usuario.foto_url" alt="" class="conta__iniciais conta__foto">
+            <span v-else class="conta__iniciais">{{ iniciais }}</span>
             <span class="conta__nome">{{ auth.usuario.nome }}</span>
             <i class="pi pi-angle-down conta__seta" />
           </button>
@@ -392,6 +396,10 @@ const opcoesDaConta = [{ label: 'Sair', icon: 'pi pi-sign-out', command: sair }]
   color: var(--espresso-900);
   background: var(--amber-300);
   border-radius: 50%;
+}
+
+.conta__foto {
+  object-fit: cover;
 }
 
 .conta__seta {

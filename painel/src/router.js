@@ -13,6 +13,7 @@ import Lgpd from './views/Lgpd.vue';
 import Metricas from './views/Metricas.vue';
 import Orcamento from './views/Orcamento.vue';
 import Palestrantes from './views/Palestrantes.vue';
+import Perfil from './views/Perfil.vue';
 import Participantes from './views/Participantes.vue';
 import Pessoa from './views/Pessoa.vue';
 import Pessoas from './views/Pessoas.vue';
@@ -29,6 +30,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: Login, meta: { publica: true } },
+    { path: '/perfil', name: 'perfil', component: Perfil },
     { path: '/pessoas', name: 'pessoas', component: Pessoas, meta: { papeis: COM_INSCRICOES } },
     { path: '/pessoas/:id(\\d+)', name: 'pessoa', component: Pessoa, meta: { papeis: COM_INSCRICOES } },
     { path: '/inscricoes', name: 'inscricoes', component: Inscricoes, meta: { papeis: COM_INSCRICOES } },

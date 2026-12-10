@@ -20,6 +20,7 @@ use App\Http\Controllers\Painel\LgpdController;
 use App\Http\Controllers\Painel\MetricasController;
 use App\Http\Controllers\Painel\PalestrantesController;
 use App\Http\Controllers\Painel\ParticipantesController;
+use App\Http\Controllers\Painel\PerfilController;
 use App\Http\Controllers\Painel\PessoasController;
 use App\Http\Controllers\Painel\ReceitasController;
 use App\Http\Controllers\Painel\ResumoOrcamentoController;
@@ -68,6 +69,11 @@ Route::prefix('painel')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('logout', [SessaoController::class, 'destroy']);
         Route::get('me', [SessaoController::class, 'me']);
+
+        Route::put('perfil', [PerfilController::class, 'update']);
+        Route::put('perfil/senha', [PerfilController::class, 'senha']);
+        Route::post('perfil/foto', [PerfilController::class, 'anexarFoto']);
+        Route::delete('perfil/foto', [PerfilController::class, 'removerFoto']);
 
         Route::get('edicoes', [EdicoesController::class, 'index']);
 

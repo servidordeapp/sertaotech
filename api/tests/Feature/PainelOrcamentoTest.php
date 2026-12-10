@@ -496,7 +496,7 @@ test('o navegador pode editar um lançamento: o preflight libera PATCH', functio
         'Access-Control-Request-Method' => 'PATCH',
     ])->options('/api/painel/orcamento/receitas/1')
         ->assertNoContent()
-        ->assertHeader('Access-Control-Allow-Methods', implode(', ', ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS']));
+        ->assertHeader('Access-Control-Allow-Methods', implode(', ', ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']));
 });
 
 test('o histórico da LGPD não mistura lançamento do orçamento', function () {

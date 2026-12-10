@@ -35,12 +35,12 @@ class SessaoController extends Controller
         // Troca o ID da sessão depois do login, contra fixation.
         $request->session()->regenerate();
 
-        return response()->json($this->usuario($request));
+        return self::resposta($this->usuarioDe($request));
     }
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json($this->usuario($request));
+        return self::resposta($this->usuarioDe($request));
     }
 
     public function destroy(Request $request): JsonResponse
@@ -52,18 +52,23 @@ class SessaoController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** @return array<string, mixed> */
-    private function usuario(Request $request): array
+    public static function resposta(User $usuario): JsonResponse
     {
-        /** @var User $usuario */
-        $usuario = $request->user();
-
-        return [
+        return response()->json([
             'id'             => $usuario->id,
             'nome'           => $usuario->name,
             'email'          => $usuario->email,
             'papel'          => $usuario->papel,
             'tipos_visiveis' => $usuario->tiposVisiveis(),
-        ];
+            'foto_url'       => $usuario->fotoUrl(),
+        ]);
+    }
+
+    private function usuarioDe(Request $request): User
+    {
+        /** @var User $usuario */
+        $usuario = $request->user();
+
+        return $usuario;
     }
 }
