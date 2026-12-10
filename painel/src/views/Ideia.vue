@@ -163,16 +163,16 @@ async function exclui() {
 
 <template>
   <Pagina :eyebrow="ano ? `Ideias · edição ${ano}` : 'Ideias'" :titulo="nova ? 'Nova ideia' : (carregada?.titulo ?? 'Ideia')">
-    <template #acoes>
+    <template #antes>
       <div class="acoes">
         <router-link :to="voltar" class="voltar"><i class="pi pi-arrow-left" /> Todas as ideias</router-link>
-        <template v-if="carregada && editavel">
+        <div v-if="carregada && editavel" class="acoes__direita">
           <template v-if="!nova">
             <Button v-if="!confirmandoExclusao" label="Excluir" severity="danger" text size="small" @click="confirmandoExclusao = true" />
             <Button v-else label="Confirmar exclusão" icon="pi pi-trash" severity="danger" size="small" :loading="salvando" @click="exclui" />
           </template>
           <Button label="Salvar" icon="pi pi-check" size="small" type="submit" form="form-ideia" :loading="salvando" />
-        </template>
+        </div>
       </div>
     </template>
 
@@ -271,6 +271,13 @@ async function exclui() {
 .acoes {
   display: flex;
   flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.acoes__direita {
+  display: flex;
   gap: var(--space-2);
   align-items: center;
 }

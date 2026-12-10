@@ -8,6 +8,7 @@ defineProps({
 
 <template>
   <div class="pagina">
+    <slot name="antes" />
     <header class="pagina__topo">
       <div>
         <div v-if="eyebrow" class="eyebrow">// {{ eyebrow }}</div>
