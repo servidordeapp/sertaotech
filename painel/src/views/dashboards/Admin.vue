@@ -95,7 +95,7 @@ const areas = computed(() => {
 });
 
 const pendentes = computed(() => areas.value.flatMap((a) => a.itens).filter((i) => i.alerta).reduce((soma, i) => soma + i.total, 0));
-const crescimento = computed(() => dados.value.inscricoes.ultimos_7_dias - dados.value.inscricoes.semana_anterior);
+const crescimento = computed(() => dados.value.lista_de_espera.ultimos_7_dias - dados.value.lista_de_espera.semana_anterior);
 const pctEmail = computed(() => Math.min(100, Math.round((dados.value.emails.hoje / (dados.value.emails.limite_diario || 1)) * 100)));
 const rotuloDaAcao = (acao) => ACOES[acao] ?? acao;
 const pct = (valor, meta) => (meta ? Math.min(100, Math.round((valor / meta) * 100)) : 0);
