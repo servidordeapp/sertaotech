@@ -66,8 +66,8 @@ class DashboardAdminController extends Controller
                     'saldo_projetado'    => $this->numero($financeiro, 'totais.saldo_projetado'),
                 ],
             ],
-            'inscricoes' => $this->inscricoes($hoje),
-            'acesso'     => [
+            'lista_de_espera' => $this->listaDeEspera($hoje),
+            'acesso'          => [
                 'usuarios'   => User::query()->count(),
                 'sem_perfil' => User::query()->doesntHave('perfis')->count(),
             ],
@@ -141,7 +141,7 @@ class DashboardAdminController extends Controller
     }
 
     /** @return array{total: int, por_tipo: array<string, int>, ultimos_7_dias: int, semana_anterior: int} */
-    private function inscricoes(Carbon $hoje): array
+    private function listaDeEspera(Carbon $hoje): array
     {
         $semana = $hoje->copy()->subDays(6)->startOfDay()->utc();
         $antes  = $semana->copy()->subDays(7);

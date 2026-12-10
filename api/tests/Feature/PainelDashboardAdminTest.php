@@ -46,15 +46,15 @@ test('junta as pendências de cada área, com os mesmos números dos outros dash
         ->assertJsonPath('metas.contratado', 500);
 });
 
-test('acesso, inscrições e auditoria só do admin', function () {
+test('acesso, lista de espera e auditoria só do admin', function () {
     WaitlistEntry::query()->create(['tipo' => 'participante', 'nome' => 'X', 'email' => 'x@x.com', 'whatsapp' => '1', 'lgpd_versao' => 'v1', 'lgpd_aceito_em' => now(), 'dados' => []]);
     User::factory()->perfil('')->create();
 
     $this->actingAs(User::factory()->perfil('admin')->create())
         ->getJson('/api/painel/dashboard/admin/2027')
-        ->assertJsonPath('inscricoes.total', 1)
-        ->assertJsonPath('inscricoes.por_tipo.participante', 1)
-        ->assertJsonPath('inscricoes.ultimos_7_dias', 1)
+        ->assertJsonPath('lista_de_espera.total', 1)
+        ->assertJsonPath('lista_de_espera.por_tipo.participante', 1)
+        ->assertJsonPath('lista_de_espera.ultimos_7_dias', 1)
         ->assertJsonPath('acesso.usuarios', 2)
         ->assertJsonPath('acesso.sem_perfil', 1)
         ->assertJsonStructure(['emails' => ['hoje', 'limite_diario'], 'auditoria']);

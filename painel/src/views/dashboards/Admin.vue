@@ -45,6 +45,28 @@ watch(ano, () => {
   carrega();
 }, { immediate: true });
 
+const ACOES = {
+  'certificados.adicionou': 'Certificado adicionado', 'certificados.alterou': 'Certificado alterado', 'certificados.avisou': 'Aviso de certificados enviado',
+  'certificados.descartou': 'Certificado descartado', 'certificados.emitiu': 'Certificados emitidos', 'certificados.preparou': 'Certificados preparados',
+  'certificados.reenviou': 'Certificados reenviados', 'certificados.revogou': 'Certificado revogado',
+  'cronograma.alterou': 'Slot do cronograma alterado', 'cronograma.apagou': 'Slot do cronograma apagado', 'cronograma.criou': 'Slot do cronograma criado',
+  'cronograma.gerou': 'Slots do cronograma gerados', 'cronograma.link-desligado': 'Link do cronograma desligado', 'cronograma.link-novo': 'Novo link do cronograma',
+  'ideias.apagou': 'Ideia apagada', 'ideias.criou': 'Ideia criada', 'ideias.moderou-comentario': 'Comentário de ideia moderado',
+  'inscricoes.export': 'Lista de espera exportada',
+  'lgpd.anonimizacao': 'Titular anonimizado (LGPD)', 'lgpd.consulta': 'Titular consultado (LGPD)',
+  'orcamento.despesa.alterou': 'Despesa alterada', 'orcamento.despesa.anexou': 'Comprovante de despesa anexado', 'orcamento.despesa.apagou': 'Despesa apagada',
+  'orcamento.despesa.criou': 'Despesa criada', 'orcamento.despesa.lote': 'Despesas planejadas em lote', 'orcamento.despesa.removeu-anexo': 'Comprovante de despesa removido',
+  'orcamento.receita.alterou': 'Receita alterada', 'orcamento.receita.anexou': 'Anexo de receita adicionado', 'orcamento.receita.apagou': 'Receita apagada',
+  'orcamento.receita.criou': 'Receita criada', 'orcamento.receita.removeu-anexo': 'Anexo de receita removido',
+  'palestrante.alterou': 'Palestrante alterado', 'palestrante.apagou': 'Palestrante apagado', 'palestrante.criou': 'Palestrante criado',
+  'palestrante.etapa': 'Palestrante mudou de etapa', 'palestrante.foto': 'Foto de palestrante enviada', 'palestrante.removeu-foto': 'Foto de palestrante removida',
+  'palestrante.lista-de-espera': 'Lista de espera de palestrantes consultada',
+  'perfil.alterou': 'Perfil próprio alterado', 'perfil.foto': 'Foto do próprio perfil enviada', 'perfil.removeu-foto': 'Foto do próprio perfil removida', 'perfil.trocou-senha': 'Senha trocada',
+  'perfis.apagou': 'Perfil de acesso apagado', 'perfis.criou': 'Perfil de acesso criado', 'perfis.editou': 'Perfil de acesso editado',
+  'pessoa.alterou': 'Pessoa alterada', 'pessoa.foto': 'Foto de pessoa enviada', 'pessoa.removeu-foto': 'Foto de pessoa removida',
+  'usuarios.apagou': 'Usuário apagado', 'usuarios.criou': 'Usuário criado', 'usuarios.editou': 'Usuário editado',
+};
+
 const TIPOS = { participante: 'Participantes', palestrante: 'Palestrantes', patrocinador: 'Patrocinadores' };
 
 const para = (name) => ({ name, query: { edicao: ano.value } });
@@ -75,6 +97,7 @@ const areas = computed(() => {
 const pendentes = computed(() => areas.value.flatMap((a) => a.itens).filter((i) => i.alerta).reduce((soma, i) => soma + i.total, 0));
 const crescimento = computed(() => dados.value.inscricoes.ultimos_7_dias - dados.value.inscricoes.semana_anterior);
 const pctEmail = computed(() => Math.min(100, Math.round((dados.value.emails.hoje / (dados.value.emails.limite_diario || 1)) * 100)));
+const rotuloDaAcao = (acao) => ACOES[acao] ?? acao;
 const pct = (valor, meta) => (meta ? Math.min(100, Math.round((valor / meta) * 100)) : 0);
 
 // ---- Metas ------------------------------------------------------------------
@@ -127,11 +150,11 @@ async function salvaMetas() {
     <template v-else>
       <section class="numeros">
         <article class="cartao numero">
-          <h2 class="eyebrow numero__rotulo">Inscrições</h2>
-          <strong class="numero__valor">{{ dados.inscricoes.total }}</strong>
+          <h2 class="eyebrow numero__rotulo">Lista de espera</h2>
+          <strong class="numero__valor">{{ dados.lista_de_espera.total }}</strong>
           <small class="apoio">
-            {{ dados.inscricoes.ultimos_7_dias }} nos últimos 7 dias
-            <template v-if="crescimento">({{ crescimento > 0 ? '+' : '' }}{{ crescimento }} na semana anterior)</template>
+            {{ dados.lista_de_espera.ultimos_7_dias }} nos últimos 7 dias
+            <template v-if="crescimento">· {{ crescimento > 0 ? '+' : '' }}{{ crescimento }} que na semana anterior</template>
           </small>
         </article>
 
@@ -164,7 +187,7 @@ async function salvaMetas() {
             <div v-for="area in areas" :key="area.titulo" class="area">
               <h3 class="eyebrow">{{ area.titulo }}</h3>
               <ul class="lista">
-                <li v-for="item in area.itens" :key="item.rotulo" class="lista__item lista__item--linha">
+                <li v-for="item in area.itens" :key="item.rotulo" class="lista__item lista__item--linha" :class="{ 'lista__item--zero': !item.total }">
                   <RouterLink :to="item.a" class="lista__texto lista__link">{{ item.rotulo }}</RouterLink>
                   <strong class="mono" :class="{ atrasado: item.alerta && item.total }">{{ item.total }}</strong>
                 </li>
@@ -180,27 +203,27 @@ async function salvaMetas() {
             <ul class="metas">
               <li>
                 <span>Ingressos vendidos</span>
-                <strong class="mono">{{ dados.metas.ingressos.vendidos }}<template v-if="dados.metas.inscritos"> / {{ dados.metas.inscritos }}</template></strong>
+                <strong class="mono">{{ dados.metas.ingressos.vendidos }}<template v-if="dados.metas.inscritos"> / {{ dados.metas.inscritos }} · {{ pct(dados.metas.ingressos.vendidos, dados.metas.inscritos) }}%</template></strong>
                 <ProgressBar v-if="dados.metas.inscritos" :value="pct(dados.metas.ingressos.vendidos, dados.metas.inscritos)" :show-value="false" aria-label="Progresso da meta de inscritos" />
                 <small v-else class="apoio">Sem meta total definida</small>
 
                 <ul v-if="dados.metas.ingressos.por_tipo.length" class="metas__tipos">
                   <li v-for="t in dados.metas.ingressos.por_tipo" :key="t.tipo">
                     <span>{{ t.tipo }}</span>
-                    <strong class="mono">{{ t.vendidos }} / {{ t.meta }}</strong>
+                    <strong class="mono">{{ t.vendidos }} / {{ t.meta }} · {{ pct(t.vendidos, t.meta) }}%</strong>
                     <ProgressBar :value="pct(t.vendidos, t.meta)" :show-value="false" :aria-label="`Progresso da meta de ${t.tipo}`" />
                   </li>
                 </ul>
               </li>
               <li>
                 <span>No palco</span>
-                <strong class="mono">{{ dados.metas.no_palco }}<template v-if="dados.metas.palestrantes"> / {{ dados.metas.palestrantes }}</template></strong>
+                <strong class="mono">{{ dados.metas.no_palco }}<template v-if="dados.metas.palestrantes"> / {{ dados.metas.palestrantes }} · {{ pct(dados.metas.no_palco, dados.metas.palestrantes) }}%</template></strong>
                 <ProgressBar v-if="dados.metas.palestrantes" :value="pct(dados.metas.no_palco, dados.metas.palestrantes)" :show-value="false" aria-label="Progresso da meta de palestrantes" />
                 <small v-else class="apoio">Sem meta definida</small>
               </li>
               <li>
                 <span>Patrocínio contratado</span>
-                <strong class="mono">{{ brl(dados.metas.contratado) }}<template v-if="dados.metas.receita_centavos"> / {{ brl(dados.metas.receita_centavos) }}</template></strong>
+                <strong class="mono">{{ brl(dados.metas.contratado) }}<template v-if="dados.metas.receita_centavos"> / {{ brl(dados.metas.receita_centavos) }} · {{ pct(dados.metas.contratado, dados.metas.receita_centavos) }}%</template></strong>
                 <ProgressBar v-if="dados.metas.receita_centavos" :value="pct(dados.metas.contratado, dados.metas.receita_centavos)" :show-value="false" aria-label="Progresso da meta de patrocínio" />
                 <small v-else class="apoio">Sem meta definida</small>
               </li>
@@ -210,14 +233,15 @@ async function salvaMetas() {
           </section>
 
           <section class="cartao">
-            <h2 class="cartao__titulo">Inscrições por tipo</h2>
+            <h2 class="cartao__titulo">Lista de espera por tipo</h2>
+            <p class="cartao__apoio">Quem preencheu o formulário no site. Ainda não são inscrições: o formulário de inscrição não existe.</p>
             <ul class="lista">
               <li v-for="(rotulo, tipo) in TIPOS" :key="tipo" class="lista__item lista__item--linha">
                 <span class="lista__texto">{{ rotulo }}</span>
-                <strong class="mono">{{ dados.inscricoes.por_tipo[tipo] ?? 0 }}</strong>
+                <strong class="mono">{{ dados.lista_de_espera.por_tipo[tipo] ?? 0 }}</strong>
               </li>
             </ul>
-            <RouterLink :to="{ name: 'metricas' }" class="ver-mais">Ver métricas</RouterLink>
+            <RouterLink :to="{ name: 'metricas' }" class="ver-mais">Ver métricas da lista de espera</RouterLink>
           </section>
 
           <section class="cartao">
@@ -226,7 +250,7 @@ async function salvaMetas() {
             <ul v-else class="lista">
               <li v-for="linha in dados.auditoria" :key="linha.id" class="lista__item">
                 <div class="lista__texto">
-                  <strong class="mono">{{ linha.acao }}</strong>
+                  <strong :title="linha.acao">{{ rotuloDaAcao(linha.acao) }}</strong>
                   <span class="apoio">{{ linha.quem ?? 'sistema' }}<template v-if="linha.alvo"> · {{ linha.alvo }}</template> · {{ dataHora(linha.quando) }}</span>
                 </div>
               </li>
@@ -281,8 +305,18 @@ async function salvaMetas() {
 <style scoped src="./dashboard.css" />
 
 <style scoped>
-.area + .area {
-  margin-top: var(--space-4);
+.area {
+  margin-top: var(--space-5);
+}
+
+.lista__item--zero {
+  color: var(--text-muted);
+}
+
+.lista__item--zero .lista__link,
+.lista__item--zero strong {
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .lista__item--linha {
