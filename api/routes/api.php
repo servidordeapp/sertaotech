@@ -11,6 +11,7 @@ use App\Http\Controllers\Painel\CertificadosController;
 use App\Http\Controllers\Painel\CronogramaController;
 use App\Http\Controllers\Painel\DashboardComercialController;
 use App\Http\Controllers\Painel\DashboardCuradoriaController;
+use App\Http\Controllers\Painel\DashboardFinanceiroController;
 use App\Http\Controllers\Painel\DespesasController;
 use App\Http\Controllers\Painel\EdicoesController;
 use App\Http\Controllers\Painel\EmailsController;
@@ -84,6 +85,7 @@ Route::prefix('painel')->group(function (): void {
         Route::put('edicoes/{edicao:ano}/metas', [EdicoesController::class, 'metas']);
 
         Route::get('dashboard/comercial/{edicao:ano}', [DashboardComercialController::class, 'show'])->middleware('can:receitas.ver');
+        Route::get('dashboard/financeiro/{edicao:ano}', [DashboardFinanceiroController::class, 'show'])->middleware('can:orcamento.ver');
         Route::get('dashboard/curadoria/{edicao:ano}', [DashboardCuradoriaController::class, 'show'])->middleware('can:palestrantes.ver');
 
         Route::middleware('can:inscricoes.ver')->group(function (): void {

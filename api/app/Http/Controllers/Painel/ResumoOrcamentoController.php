@@ -39,7 +39,7 @@ class ResumoOrcamentoController extends Controller
      * @param  Collection<int, Despesa>  $despesas
      * @return array<string, int|float|null>
      */
-    private function totais(Collection $receitas, Collection $despesas): array
+    public function totais(Collection $receitas, Collection $despesas): array
     {
         $contratada = $receitas->whereIn('status', Receita::CONTRATADAS)->sum(fn (Receita $receita): int => $receita->valor_centavos);
         $recebida   = $receitas->where('status', 'pago')->sum(fn (Receita $receita): int => $receita->valor_centavos);
@@ -65,7 +65,7 @@ class ResumoOrcamentoController extends Controller
      * @param  Collection<int, Despesa>  $despesas
      * @return list<array{categoria: string, orcado: int, comprometido: int, pago: int}>
      */
-    private function porCategoria(Collection $despesas): array
+    public function porCategoria(Collection $despesas): array
     {
         $linhas = [];
 
