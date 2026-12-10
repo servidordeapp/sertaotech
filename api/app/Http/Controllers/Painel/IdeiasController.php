@@ -14,12 +14,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Backlog de ideias e ações: aberto a todo o time, porque ideia boa não tem papel. */
+/** Backlog de ideias e ações: admin e curadoria, atrás do gate `painel-palestrantes`. */
 class IdeiasController extends Controller
 {
     public function index(Edicao $edicao): JsonResponse
     {
-        $ideias = $edicao->ideias()->with('votos:id')->latest()->latest('id')->get();
+        $ideias = $edicao->ideias()->with('votos:id')->withCount('comentarios')->latest()->latest('id')->get();
 
         $responsaveis = User::query()->orderBy('name')->get(['id', 'name'])
             ->map(fn (User $u): array => ['id' => $u->id, 'nome' => $u->name]);

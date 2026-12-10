@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Edicao;
 use App\Models\Ideia;
+use App\Models\IdeiaComentario;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -18,11 +19,21 @@ function ideia(array $campos = []): Ideia
     return Edicao::query()->where('ano', 2027)->firstOrFail()->ideias()->create(['titulo' => 'Pré-evento em Petrolina', ...$campos]);
 }
 
-test('todo papel logado acessa o backlog; anônimo não', function (string $papel) {
+test('só admin e curadoria acessam o backlog', function (string $papel, int $status) {
+    $i = ideia();
     $this->actingAs(User::factory()->papel($papel)->create());
 
-    $this->getJson('/api/painel/ideias/2027')->assertOk()->assertJsonStructure(['data', 'responsaveis']);
-})->with(['admin', 'curadoria', 'comercial', 'financeiro']);
+    $this->getJson('/api/painel/ideias/2027')->assertStatus($status);
+    $this->postJson('/api/painel/ideias/2027', ['titulo' => 'x'])->assertStatus($status === 200 ? 201 : $status);
+    $this->patchJson("/api/painel/ideias/{$i->id}", ['status' => 'aprovada'])->assertStatus($status);
+    $this->postJson("/api/painel/ideias/{$i->id}/voto")->assertStatus($status);
+    $this->deleteJson("/api/painel/ideias/{$i->id}")->assertStatus($status);
+})->with([
+    'admin'      => ['admin', 200],
+    'curadoria'  => ['curadoria', 200],
+    'comercial'  => ['comercial', 403],
+    'financeiro' => ['financeiro', 403],
+]);
 
 test('anônimo recebe 401', function () {
     $this->getJson('/api/painel/ideias/2027')->assertUnauthorized();
@@ -68,7 +79,7 @@ test('atualização parcial muda só o status', function () {
 
 test('voto liga e desliga por usuário', function () {
     $i = ideia();
-    $this->actingAs(User::factory()->papel('financeiro')->create());
+    $this->actingAs(User::factory()->papel('curadoria')->create());
 
     $this->postJson("/api/painel/ideias/{$i->id}/voto")->assertJsonPath('data.votos', 1)->assertJsonPath('data.votei', true);
     $this->postJson("/api/painel/ideias/{$i->id}/voto")->assertJsonPath('data.votos', 0)->assertJsonPath('data.votei', false);
@@ -101,4 +112,62 @@ test('apaga a ideia', function () {
     $this->actingAs(User::factory()->papel('admin')->create())->deleteJson("/api/painel/ideias/{$i->id}")->assertOk();
 
     expect(Ideia::query()->count())->toBe(0);
+});
+
+test('comentários seguem a mesma regra', function (string $papel, int $status) {
+    $i = ideia();
+    $this->actingAs(User::factory()->papel($papel)->create());
+
+    $this->getJson("/api/painel/ideias/{$i->id}/comentarios")->assertStatus($status);
+    $this->postJson("/api/painel/ideias/{$i->id}/comentarios", ['corpo' => 'oi'])->assertStatus($status === 200 ? 201 : $status);
+})->with([
+    'admin'      => ['admin', 200],
+    'curadoria'  => ['curadoria', 200],
+    'comercial'  => ['comercial', 403],
+    'financeiro' => ['financeiro', 403],
+]);
+
+test('comentário aparece com autor e a lista conta os comentários', function () {
+    $i     = ideia();
+    $autor = User::factory()->papel('curadoria')->create(['name' => 'Ana']);
+    IdeiaComentario::factory()->create(['ideia_id' => $i->id, 'user_id' => $autor->id, 'corpo' => 'Topo!']);
+
+    $this->actingAs($autor)
+        ->getJson("/api/painel/ideias/{$i->id}/comentarios")
+        ->assertJsonPath('data.0.autor', 'Ana')
+        ->assertJsonPath('data.0.meu', true);
+
+    $this->getJson('/api/painel/ideias/2027')->assertJsonPath('data.0.comentarios', 1);
+});
+
+test('corpo vazio é rejeitado', function () {
+    $i = ideia();
+
+    $this->actingAs(User::factory()->papel('admin')->create())
+        ->postJson("/api/painel/ideias/{$i->id}/comentarios", ['corpo' => '  '])
+        ->assertJsonValidationErrors('corpo');
+});
+
+test('só o autor edita; autor e admin apagam; curadoria alheia não', function () {
+    $c     = IdeiaComentario::factory()->create(['ideia_id' => ideia()->id, 'user_id' => User::factory()->papel('curadoria')->create()->id]);
+    $outra = User::factory()->papel('curadoria')->create();
+
+    $this->actingAs($outra)->patchJson("/api/painel/ideias/comentarios/{$c->id}", ['corpo' => 'x'])->assertForbidden();
+    $this->actingAs($outra)->deleteJson("/api/painel/ideias/comentarios/{$c->id}")->assertForbidden();
+
+    $this->actingAs(User::factory()->papel('admin')->create())
+        ->patchJson("/api/painel/ideias/comentarios/{$c->id}", ['corpo' => 'x'])->assertForbidden();
+
+    $this->actingAs($c->autor)->patchJson("/api/painel/ideias/comentarios/{$c->id}", ['corpo' => 'novo'])->assertOk()->assertJsonPath('data.corpo', 'novo');
+
+    $this->actingAs(User::factory()->papel('admin')->create())->deleteJson("/api/painel/ideias/comentarios/{$c->id}")->assertOk();
+    expect(IdeiaComentario::query()->count())->toBe(0);
+});
+
+test('edição encerrada não recebe comentário de curadoria', function () {
+    $i = Edicao::query()->where('ano', 2025)->firstOrFail()->ideias()->create(['titulo' => 'antiga']);
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->postJson("/api/painel/ideias/{$i->id}/comentarios", ['corpo' => 'oi'])
+        ->assertForbidden();
 });

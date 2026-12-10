@@ -55,7 +55,7 @@ export const router = createRouter({
       component: Cronograma,
       meta: { papeis: ['admin', 'curadoria'], porEdicao: true },
     },
-    { path: '/ideias', name: 'ideias', component: Ideias, meta: { porEdicao: true } },
+    { path: '/ideias', name: 'ideias', component: Ideias, meta: { papeis: ['admin', 'curadoria'], porEdicao: true } },
     { path: '/metricas', name: 'metricas', component: Metricas, meta: { papeis: COM_INSCRICOES } },
     {
       path: '/feedback',

@@ -13,6 +13,7 @@ use App\Http\Controllers\Painel\DespesasController;
 use App\Http\Controllers\Painel\EdicoesController;
 use App\Http\Controllers\Painel\EmailsController;
 use App\Http\Controllers\Painel\FeedbacksController;
+use App\Http\Controllers\Painel\IdeiaComentariosController;
 use App\Http\Controllers\Painel\IdeiasController;
 use App\Http\Controllers\Painel\InscricoesController;
 use App\Http\Controllers\Painel\LgpdController;
@@ -118,13 +119,18 @@ Route::prefix('painel')->group(function (): void {
             Route::delete('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'removerFoto']);
         });
 
-        // Backlog do evento: todo papel logado enxerga e contribui.
-        Route::prefix('ideias')->group(function (): void {
+        // Backlog do evento: só admin e curadoria.
+        Route::middleware('can:painel-palestrantes')->prefix('ideias')->group(function (): void {
             Route::get('{edicao:ano}', [IdeiasController::class, 'index']);
             Route::post('{edicao:ano}', [IdeiasController::class, 'store']);
             Route::patch('{ideia}', [IdeiasController::class, 'update']);
             Route::delete('{ideia}', [IdeiasController::class, 'destroy']);
             Route::post('{ideia}/voto', [IdeiasController::class, 'votar']);
+
+            Route::get('{ideia}/comentarios', [IdeiaComentariosController::class, 'index']);
+            Route::post('{ideia}/comentarios', [IdeiaComentariosController::class, 'store']);
+            Route::patch('comentarios/{comentario}', [IdeiaComentariosController::class, 'update']);
+            Route::delete('comentarios/{comentario}', [IdeiaComentariosController::class, 'destroy']);
         });
 
         Route::middleware('can:painel-palestrantes')->prefix('cronograma')->group(function (): void {

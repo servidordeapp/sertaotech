@@ -33,6 +33,7 @@ class IdeiaResource extends JsonResource
             'checklist'               => $this->checklist ?? [],
             'votos'                   => $this->votos->count(),
             'votei'                   => $this->votos->contains('id', $userId),
+            'comentarios'             => $this->comentarios_count ?? 0,
             'criada_em'               => $this->created_at?->toISOString(),
         ];
     }

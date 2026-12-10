@@ -175,11 +175,12 @@ watch(ano, () => {
                 <template v-if="i.prioridade !== 'media'"> · prioridade {{ rotulo(PRIORIDADES, i.prioridade).toLowerCase() }}</template>
               </span>
               <span v-if="i.descricao" class="cartao__descricao">{{ i.descricao }}</span>
-              <span v-if="nomeDoResponsavel(i.responsavel_id) || i.prazo || progresso(i) || i.referencias.length" class="cartao__rodape">
+              <span v-if="nomeDoResponsavel(i.responsavel_id) || i.prazo || progresso(i) || i.referencias.length || i.comentarios" class="cartao__rodape">
                 <span v-if="nomeDoResponsavel(i.responsavel_id)"><i class="pi pi-user" /> {{ nomeDoResponsavel(i.responsavel_id) }}</span>
                 <span v-if="i.prazo" :class="{ 'cartao__atraso': i.atrasada }"><i class="pi pi-calendar" /> {{ dia(i.prazo) }}</span>
                 <span v-if="progresso(i)"><i class="pi pi-check-square" /> {{ progresso(i) }}</span>
                 <span v-if="i.referencias.length"><i class="pi pi-link" /> {{ i.referencias.length }}</span>
+                <span v-if="i.comentarios"><i class="pi pi-comments" /> {{ i.comentarios }}</span>
               </span>
             </button>
 
@@ -199,7 +200,7 @@ watch(ano, () => {
       </div>
     </template>
 
-    <FormIdeia v-if="editando" :key="editando.id ?? 'nova'" :ano="ano" :item="editando" :responsaveis="responsaveis" @fechar="editando = null" @salvo="carrega" />
+    <FormIdeia v-if="editando" :key="editando.id ?? 'nova'" :ano="ano" :item="editando" :responsaveis="responsaveis" @fechar="editando = null" @salvo="carrega" @comentou="carrega" />
   </Pagina>
 </template>
 

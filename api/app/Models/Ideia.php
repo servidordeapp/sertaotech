@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -66,6 +67,12 @@ class Ideia extends Model
     public function votos(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'ideia_votos');
+    }
+
+    /** @return HasMany<IdeiaComentario, $this> */
+    public function comentarios(): HasMany
+    {
+        return $this->hasMany(IdeiaComentario::class);
     }
 
     public function atrasada(): bool
