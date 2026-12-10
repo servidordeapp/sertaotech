@@ -33,7 +33,7 @@ export const router = createRouter({
   routes: [
     { path: '/login', name: 'login', component: Login, meta: { publica: true } },
     { path: '/perfil', name: 'perfil', component: Perfil },
-    { path: '/dashboard', name: 'dashboard', component: Dashboard },
+    { path: '/dashboard', name: 'dashboard', component: Dashboard, meta: { porEdicao: true } },
     { path: '/perfis', name: 'perfis', component: Perfis, meta: { admin: true } },
     { path: '/usuarios', name: 'usuarios', component: Usuarios, meta: { admin: true } },
     { path: '/pessoas', name: 'pessoas', component: Pessoas, meta: { permissao: 'pessoas.ver' } },

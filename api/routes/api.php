@@ -9,6 +9,7 @@ use App\Http\Controllers\FeedbackPatrocinadorController;
 use App\Http\Controllers\Painel\AuditoriasController;
 use App\Http\Controllers\Painel\CertificadosController;
 use App\Http\Controllers\Painel\CronogramaController;
+use App\Http\Controllers\Painel\DashboardCuradoriaController;
 use App\Http\Controllers\Painel\DespesasController;
 use App\Http\Controllers\Painel\EdicoesController;
 use App\Http\Controllers\Painel\EmailsController;
@@ -79,6 +80,9 @@ Route::prefix('painel')->group(function (): void {
         Route::delete('perfil/foto', [PerfilController::class, 'removerFoto']);
 
         Route::get('edicoes', [EdicoesController::class, 'index']);
+        Route::put('edicoes/{edicao:ano}/metas', [EdicoesController::class, 'metas'])->middleware('can:palestrantes.gerir');
+
+        Route::get('dashboard/curadoria/{edicao:ano}', [DashboardCuradoriaController::class, 'show'])->middleware('can:palestrantes.ver');
 
         Route::middleware('can:inscricoes.ver')->group(function (): void {
             // Antes de `inscricoes/{id}`, que ainda virá: /export casaria com {id}.
