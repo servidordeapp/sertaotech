@@ -24,13 +24,15 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardAdminController extends Controller
 {
+    /**
+     * ponytail: roda as consultas dos três resumos e descarta as listas; troque por
+     * contadores próprios se o painel passar a pesar.
+     */
     public function show(Request $request, Edicao $edicao): JsonResponse
     {
         $hoje = Carbon::now(Edicao::FUSO);
 
-        // ponytail: roda as consultas dos três resumos e descarta as listas.
-        // Troque por contadores próprios se o painel passar a pesar.
-        $curadoria  = $this->resumo(app(DashboardCuradoriaController::class)->show($request, $edicao));
+        $curadoria  = app(DashboardCuradoriaController::class)->resumo($this->usuario($request), $edicao, false);
         $comercial  = $this->resumo(app(DashboardComercialController::class)->show($request, $edicao));
         $financeiro = $this->resumo(app(DashboardFinanceiroController::class)->show($request, $edicao, app(ResumoOrcamentoController::class)));
 
@@ -47,10 +49,10 @@ class DashboardAdminController extends Controller
             ],
             'areas' => [
                 'curadoria' => [
-                    'contatos_atrasados' => $this->numero($curadoria, 'palestrantes.contatos_total'),
-                    'lista_de_espera'    => $this->numero($curadoria, 'palestrantes.lista_de_espera.total'),
-                    'slots_livres'       => $this->numero($curadoria, 'cronograma.livres'),
-                    'ideias_atrasadas'   => $this->numero($curadoria, 'ideias.atrasadas'),
+                    'contatos_a_fazer' => $this->numero($curadoria, 'palestrantes.contatos_total'),
+                    'lista_de_espera'  => $this->numero($curadoria, 'palestrantes.lista_de_espera.total'),
+                    'slots_livres'     => $this->numero($curadoria, 'cronograma.livres'),
+                    'ideias_atrasadas' => $this->numero($curadoria, 'ideias.atrasadas'),
                 ],
                 'comercial' => [
                     'negociacoes_paradas' => $this->numero($comercial, 'funil.paradas_total'),
@@ -69,7 +71,7 @@ class DashboardAdminController extends Controller
                 'usuarios'   => User::query()->count(),
                 'sem_perfil' => User::query()->doesntHave('perfis')->count(),
             ],
-            'emails'    => $this->emails($hoje),
+            'emails'    => $this->emails(),
             'auditoria' => $this->auditoria(),
         ]);
     }
@@ -105,6 +107,8 @@ class DashboardAdminController extends Controller
      * da tela de participantes. A meta por tipo casa pelo nome, sem ligar para
      * maiúsculas ou espaços, porque o nome vem da plataforma de venda.
      *
+     * `tipos_conhecidos` são as sugestões do formulário: o que a plataforma já gravou em qualquer edição.
+     *
      * @return array{vendidos: int, por_tipo: array<int, array{tipo: string, meta: int, vendidos: int}>, tipos_conhecidos: array<int|string, mixed>}
      */
     private function ingressos(Edicao $edicao): array
@@ -123,7 +127,7 @@ class DashboardAdminController extends Controller
 
         $porNome = [];
         foreach ($vendidos as $tipo => $total) {
-            $porNome[$normaliza($tipo)] = ($porNome[$normaliza($tipo)] ?? 0) + $total;
+            $porNome[$normaliza((string) $tipo)] = ($porNome[$normaliza((string) $tipo)] ?? 0) + $total;
         }
 
         return [
@@ -132,7 +136,6 @@ class DashboardAdminController extends Controller
                 fn (array $meta): array => ['tipo' => $meta['tipo'], 'meta' => $meta['meta'], 'vendidos' => $porNome[$normaliza($meta['tipo'])] ?? 0],
                 $edicao->metas_ingressos ?? [],
             ),
-            // Sugestões para o formulário: o que a plataforma já gravou em qualquer edição.
             'tipos_conhecidos' => Participante::query()->distinct()->orderBy('tipo_ingresso')->limit(50)->pluck('tipo_ingresso')->all(),
         ];
     }
@@ -154,11 +157,16 @@ class DashboardAdminController extends Controller
         ];
     }
 
-    /** @return array{hoje: int, limite_diario: int} */
-    private function emails(Carbon $hoje): array
+    /**
+     * Janela móvel de 24 h, a mesma do limitador de envio: contar desde a meia-noite
+     * mostraria folga que o envio não tem.
+     *
+     * @return array{hoje: int, limite_diario: int}
+     */
+    private function emails(): array
     {
         return [
-            'hoje'          => DB::table('emails_enviados')->where('enviado_em', '>=', $hoje->copy()->startOfDay()->utc())->count(),
+            'hoje'          => DB::table('emails_enviados')->where('enviado_em', '>=', now()->subDay())->count(),
             'limite_diario' => config()->integer('mail.limite_diario'),
         ];
     }

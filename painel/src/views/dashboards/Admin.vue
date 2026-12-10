@@ -32,7 +32,11 @@ async function carrega() {
     const resposta = await api(`/api/painel/dashboard/admin/${ano.value}`);
     if (pedido === ultimoPedido) dados.value = resposta;
   } catch (e) {
-    if (pedido === ultimoPedido) erro.value = e;
+    if (pedido !== ultimoPedido) return;
+
+    // Com dados na tela, a ação já valeu: falha na recarga é aviso, não tela de erro.
+    if (dados.value) toast.add({ severity: 'warn', summary: 'Não deu para atualizar a tela', detail: e.message, life: 5000 });
+    else erro.value = e;
   }
 }
 
@@ -51,7 +55,7 @@ const areas = computed(() => {
 
   return [
     { titulo: 'Curadoria', itens: [
-      { rotulo: 'Contatos de palestrantes para fazer', total: c.contatos_atrasados, a: para('palestrantes'), alerta: true },
+      { rotulo: 'Contatos de palestrantes para fazer', total: c.contatos_a_fazer, a: para('palestrantes') },
       { rotulo: 'Palestrantes na lista de espera', total: c.lista_de_espera, a: para('palestrantes') },
       { rotulo: 'Slots livres no cronograma', total: c.slots_livres, a: para('cronograma') },
       { rotulo: 'Ideias atrasadas', total: c.ideias_atrasadas, a: para('ideias'), alerta: true },
@@ -134,11 +138,11 @@ async function salvaMetas() {
         <article class="cartao numero">
           <h2 class="eyebrow numero__rotulo">Pendências</h2>
           <strong class="numero__valor" :class="{ atrasado: pendentes }">{{ pendentes }}</strong>
-          <small class="apoio">contatos, negociações, ideias e pagamentos atrasados</small>
+          <small class="apoio">negociações paradas, ideias e pagamentos atrasados</small>
         </article>
 
         <article class="cartao numero">
-          <h2 class="eyebrow numero__rotulo">E-mails hoje</h2>
+          <h2 class="eyebrow numero__rotulo">E-mails em 24 h</h2>
           <strong class="numero__valor">{{ dados.emails.hoje }}<small> de {{ dados.emails.limite_diario }}</small></strong>
           <ProgressBar :value="pctEmail" :show-value="false" :aria-label="`${pctEmail}% do limite diário`" />
         </article>
@@ -155,7 +159,7 @@ async function salvaMetas() {
         <div class="pilha">
           <section class="cartao">
             <h2 class="cartao__titulo">Pendências por área</h2>
-            <p class="cartao__apoio">Os mesmos números que cada time vê no seu dashboard. Em vermelho, o que já está atrasado.</p>
+            <p class="cartao__apoio">Os mesmos números que cada time vê no seu dashboard. Em vermelho, o que já passou do prazo.</p>
 
             <div v-for="area in areas" :key="area.titulo" class="area">
               <h3 class="eyebrow">{{ area.titulo }}</h3>

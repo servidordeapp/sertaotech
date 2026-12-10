@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Auditoria;
 use App\Models\Edicao;
 use App\Models\Ideia;
 use App\Models\User;
@@ -92,4 +93,12 @@ test('meta exige permissão de gerir palestrantes', function () {
     $this->actingAs(User::factory()->perfil('financeiro')->create())
         ->putJson('/api/painel/edicoes/2027/metas', ['meta_palestrantes' => 5])
         ->assertForbidden();
+});
+
+test('ver a lista de espera no dashboard deixa rastro de auditoria', function () {
+    WaitlistEntry::query()->create(['tipo' => 'palestrante', 'nome' => 'Fora', 'email' => 'f@x.com', 'whatsapp' => '2', 'lgpd_versao' => 'v1', 'lgpd_aceito_em' => now(), 'dados' => []]);
+
+    $this->actingAs(User::factory()->perfil('curadoria')->create())->getJson('/api/painel/dashboard/curadoria/2027')->assertOk();
+
+    expect(Auditoria::query()->where('acao', 'palestrante.lista-de-espera')->count())->toBe(1);
 });

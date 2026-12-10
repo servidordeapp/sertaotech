@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\IdeiaResource;
 use App\Http\Resources\PalestranteResource;
+use App\Models\Auditoria;
 use App\Models\Edicao;
 use App\Models\Ideia;
 use App\Models\Palestrante;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,20 +31,38 @@ class DashboardCuradoriaController extends Controller
     {
         /** @var User $usuario */
         $usuario = $request->user();
-        $hoje    = Carbon::now(Edicao::FUSO)->toDateString();
+        $resumo  = $this->resumo($usuario, $edicao);
 
-        return response()->json([
+        // E-mail e WhatsApp de candidato é dado pessoal: ver aqui deixa o mesmo rastro da tela de palestrantes.
+        if (Arr::get($resumo, 'palestrantes.lista_de_espera.itens') !== []) {
+            Auditoria::registra($request, 'palestrante.lista-de-espera', $edicao->ano.' (dashboard)');
+        }
+
+        return response()->json($resumo);
+    }
+
+    /**
+     * O resumo em si, sem rastro de auditoria. `$candidatos` falso omite os dados
+     * pessoais da lista de espera, para quem só precisa dos números (dashboard do admin).
+     *
+     * @return array<string, mixed>
+     */
+    public function resumo(User $usuario, Edicao $edicao, bool $candidatos = true): array
+    {
+        $hoje = Carbon::now(Edicao::FUSO)->toDateString();
+
+        return [
             'hoje'         => $hoje,
             'meta'         => ['palestrantes' => $edicao->meta_palestrantes],
             'editavel'     => $edicao->editavelPor($usuario),
-            'palestrantes' => $this->palestrantes($edicao, $hoje),
+            'palestrantes' => $this->palestrantes($edicao, $hoje, $candidatos),
             'cronograma'   => $usuario->can('cronograma.ver') ? $this->cronograma($edicao) : null,
-            'ideias'       => $usuario->can('ideias.ver') ? $this->ideias($edicao, $request) : null,
-        ]);
+            'ideias'       => $usuario->can('ideias.ver') ? $this->ideias($edicao) : null,
+        ];
     }
 
     /** @return array<string, mixed> */
-    private function palestrantes(Edicao $edicao, string $hoje): array
+    private function palestrantes(Edicao $edicao, string $hoje, bool $candidatos): array
     {
         $fichas = $edicao->palestrantes();
 
@@ -66,7 +86,7 @@ class DashboardCuradoriaController extends Controller
             'precisa_passagem' => (clone $noPalco)->where('precisa_passagem', true)->count(),
             'contatos_total'   => $contatos->count(),
             'contatos'         => PalestranteResource::collection($fila)->resolve(),
-            'lista_de_espera'  => $this->listaDeEspera($edicao),
+            'lista_de_espera'  => $this->listaDeEspera($edicao, $candidatos),
         ];
     }
 
@@ -76,7 +96,7 @@ class DashboardCuradoriaController extends Controller
      *
      * @return array{total: int, itens: array<int, array<string, mixed>>}
      */
-    private function listaDeEspera(Edicao $edicao): array
+    private function listaDeEspera(Edicao $edicao, bool $candidatos): array
     {
         if (! $edicao->ehAtual()) {
             return ['total' => 0, 'itens' => []];
@@ -87,7 +107,7 @@ class DashboardCuradoriaController extends Controller
             ->whereNull('anonimizado_em')
             ->whereNotIn('id', $edicao->palestrantes()->whereNotNull('waitlist_entry_id')->select('waitlist_entry_id'));
 
-        $itens = (clone $pendentes)->latest()->limit(5)->get()->map(function (WaitlistEntry $inscricao): array {
+        $itens = ! $candidatos ? [] : (clone $pendentes)->latest()->limit(5)->get()->map(function (WaitlistEntry $inscricao): array {
             /** @var array<string, mixed> $dados */
             $dados = $inscricao->dados;
 
@@ -117,7 +137,7 @@ class DashboardCuradoriaController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function ideias(Edicao $edicao, Request $request): array
+    private function ideias(Edicao $edicao): array
     {
         $abertas = $edicao->ideias()->whereNotIn('status', Ideia::ENCERRADAS);
 
@@ -128,7 +148,7 @@ class DashboardCuradoriaController extends Controller
         return [
             'por_status' => $edicao->ideias()->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status')->all(),
             'atrasadas'  => (clone $abertas)->whereDate('prazo', '<', Carbon::now(Edicao::FUSO)->toDateString())->count(),
-            'destaques'  => IdeiaResource::collection($destaques)->resolve($request),
+            'destaques'  => IdeiaResource::collection($destaques)->resolve(request()),
         ];
     }
 }

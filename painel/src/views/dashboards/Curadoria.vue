@@ -36,7 +36,11 @@ async function carrega() {
     const resposta = await api(`/api/painel/dashboard/curadoria/${ano.value}`);
     if (pedido === ultimoPedido) dados.value = resposta;
   } catch (e) {
-    if (pedido === ultimoPedido) erro.value = e;
+    if (pedido !== ultimoPedido) return;
+
+    // Com dados na tela, a ação já valeu: falha na recarga é aviso, não tela de erro.
+    if (dados.value) toast.add({ severity: 'warn', summary: 'Não deu para atualizar a tela', detail: e.message, life: 5000 });
+    else erro.value = e;
   }
 }
 

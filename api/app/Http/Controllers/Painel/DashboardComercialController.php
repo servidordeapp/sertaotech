@@ -31,13 +31,13 @@ class DashboardComercialController extends Controller
     /** Etapas antes do fechamento: o dinheiro ainda é só uma conversa. */
     private const ABERTAS = ['prospeccao', 'proposta', 'negociacao'];
 
+    /** Algumas dezenas de receitas por edição: agrupar em PHP custa menos que um SQL por número. */
     public function show(Request $request, Edicao $edicao): JsonResponse
     {
         /** @var User $usuario */
         $usuario = $request->user();
         $hoje    = Carbon::now(Edicao::FUSO);
 
-        // Algumas dezenas de linhas por edição: agrupar aqui custa menos que um SQL por número.
         $porEtapa = $edicao->receitas()->get(['status', 'valor_centavos'])->groupBy('status')
             ->map(fn (Collection $grupo): array => ['total' => $grupo->count(), 'valor_centavos' => $grupo->sum(fn (Receita $receita): int => $receita->valor_centavos)])
             ->all();

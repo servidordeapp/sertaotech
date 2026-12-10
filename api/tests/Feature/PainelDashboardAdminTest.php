@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Auditoria;
 use App\Models\Edicao;
 use App\Models\Participante;
 use App\Models\User;
@@ -37,7 +38,7 @@ test('junta as pendências de cada área, com os mesmos números dos outros dash
     $this->actingAs(User::factory()->perfil('admin')->create())
         ->getJson('/api/painel/dashboard/admin/2027')
         ->assertOk()
-        ->assertJsonPath('areas.curadoria.contatos_atrasados', 1)
+        ->assertJsonPath('areas.curadoria.contatos_a_fazer', 1)
         ->assertJsonPath('areas.comercial.negociacoes_paradas', 1)
         ->assertJsonPath('areas.financeiro.receitas_atrasadas', 1)
         ->assertJsonPath('metas.palestrantes', 18)
@@ -85,4 +86,29 @@ test('meta de inscritos: total e por tipo de ingresso, só o admin define', func
 
     $this->putJson('/api/painel/edicoes/2027/metas', ['metas_ingressos' => []])->assertOk();
     $this->getJson('/api/painel/dashboard/admin/2027')->assertJsonPath('metas.ingressos.por_tipo', []);
+});
+
+test('tipo de ingresso só com dígitos não derruba o dashboard', function () {
+    Participante::factory()->create(['edicao_id' => Edicao::query()->where('ano', 2027)->value('id'), 'tipo_ingresso' => '100']);
+
+    $this->actingAs(User::factory()->perfil('admin')->create())
+        ->getJson('/api/painel/dashboard/admin/2027')
+        ->assertOk()
+        ->assertJsonPath('metas.ingressos.vendidos', 1);
+});
+
+test('o dashboard do admin não deixa rastro de auditoria de dado pessoal da lista de espera', function () {
+    WaitlistEntry::query()->create(['tipo' => 'palestrante', 'nome' => 'P', 'email' => 'p@x.com', 'whatsapp' => '1', 'lgpd_versao' => 'v1', 'lgpd_aceito_em' => now(), 'dados' => []]);
+
+    $this->actingAs(User::factory()->perfil('admin')->create())->getJson('/api/painel/dashboard/admin/2027')->assertOk();
+
+    expect(Auditoria::query()->where('acao', 'palestrante.lista-de-espera')->count())->toBe(0);
+});
+
+test('metas: ingressos são só do admin, corpo vazio é recusado e a resposta devolve só o enviado', function () {
+    $this->actingAs(User::factory()->perfil('curadoria')->create());
+
+    $this->putJson('/api/painel/edicoes/2027/metas', ['metas_ingressos' => [['tipo' => 'A', 'meta' => 1]]])->assertForbidden();
+    $this->putJson('/api/painel/edicoes/2027/metas', [])->assertUnprocessable();
+    $this->putJson('/api/painel/edicoes/2027/metas', ['meta_palestrantes' => 5])->assertOk()->assertExactJson(['meta_palestrantes' => 5]);
 });

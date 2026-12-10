@@ -44,7 +44,11 @@ class DashboardFinanceiroController extends Controller
         ]);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * `sem_vencimento` avisa do que fica fora da fila e do gráfico de evolução por não ter data.
+     *
+     * @return array<string, mixed>
+     */
     private function despesas(Edicao $edicao, Carbon $hoje): array
     {
         $aPagar = $edicao->despesas()
@@ -59,8 +63,7 @@ class DashboardFinanceiroController extends Controller
             'a_pagar'         => DespesaResource::collection((clone $aPagar)->limit(self::FILA)->get())->resolve(),
             'sem_comprovante' => (clone $semComprovante)->count(),
             'comprovantes'    => DespesaResource::collection((clone $semComprovante)->limit(5)->get())->resolve(),
-            // Sem data o lançamento fica fora da fila e do gráfico de evolução: vale avisar.
-            'sem_vencimento' => $edicao->despesas()->where('status', '!=', 'pago')->whereNull('vencimento')->count(),
+            'sem_vencimento'  => $edicao->despesas()->where('status', '!=', 'pago')->whereNull('vencimento')->count(),
         ];
     }
 
