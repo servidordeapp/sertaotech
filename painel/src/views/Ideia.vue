@@ -15,7 +15,7 @@ import Estado from '../components/Estado.vue';
 import Pagina from '../components/Pagina.vue';
 import Comentarios from '../components/ideias/Comentarios.vue';
 import { api } from '../api.js';
-import { auth } from '../auth.js';
+import { auth, pode } from '../auth.js';
 import { useEdicao } from '../edicao.js';
 import { avisaErro } from '../erroDeForm.js';
 import { CATEGORIAS, ESFORCOS, PRIORIDADES, STATUS, TIPOS } from '../ideias.js';
@@ -125,7 +125,7 @@ async function carrega() {
     preenche(resposta.data);
     responsaveis.value = resposta.responsaveis;
     anoDaIdeia.value = resposta.ano;
-    editavel.value = resposta.editavel;
+    editavel.value = resposta.editavel && pode('ideias.gerir');
     carregada.value = resposta.data;
   } catch (e) {
     if (atual === pedido) erro.value = e;
@@ -297,7 +297,7 @@ async function exclui() {
         </fieldset>
       </form>
 
-      <Comentarios v-if="!nova" :ideia-id="Number(id)" :admin="auth.usuario?.papel === 'admin'" class="comentarios" />
+      <Comentarios v-if="!nova" :ideia-id="Number(id)" :admin="Boolean(auth.usuario?.admin)" class="comentarios" />
     </template>
 
     <Dialog

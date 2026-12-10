@@ -9,13 +9,17 @@ import Estado from './components/Estado.vue';
 import Marca from './components/Marca.vue';
 import Pagina from './components/Pagina.vue';
 import SeletorEdicao from './components/SeletorEdicao.vue';
-import { auth, sai } from './auth.js';
+import { auth, pode, sai } from './auth.js';
 import { carregaEdicoes } from './edicao.js';
 
 const route = useRoute();
 const router = useRouter();
 
 const GRUPOS = [
+  {
+    rotulo: 'Início',
+    itens: [{ nome: 'dashboard', rotulo: 'Dashboard', icone: 'pi-home' }],
+  },
   {
     rotulo: 'Pessoas',
     itens: [
@@ -42,28 +46,32 @@ const GRUPOS = [
     rotulo: 'Finanças',
     itens: [{ nome: 'orcamento', rotulo: 'Orçamento', icone: 'pi-wallet' }],
   },
+  {
+    rotulo: 'Acesso',
+    itens: [
+      { nome: 'usuarios', rotulo: 'Usuários', icone: 'pi-user-edit' },
+      { nome: 'perfis', rotulo: 'Perfis', icone: 'pi-lock' },
+    ],
+  },
 ];
 
-// No celular cabem quatro abas: o que o papel mais usa, na ordem. O resto vai para "Mais".
-const ABAS_NO_CELULAR = {
-  admin: ['inscricoes', 'metricas', 'orcamento', 'apresentacoes'],
-  comercial: ['inscricoes', 'orcamento', 'apresentacoes', 'metricas'],
-  curadoria: ['inscricoes', 'palestrantes', 'apresentacoes', 'metricas'],
-  financeiro: ['orcamento', 'apresentacoes'],
-};
-
-const papel = computed(() => auth.usuario?.papel);
+// No celular cabem quatro abas: das telas que o usuário vê, as primeiras desta ordem. O resto vai para "Mais".
+const PRIORIDADE_DAS_ABAS = ['dashboard', 'inscricoes', 'orcamento', 'palestrantes', 'apresentacoes', 'metricas'];
 
 function podeVer(meta) {
-  return !meta.papeis || meta.papeis.includes(papel.value);
+  return meta.admin ? Boolean(auth.usuario?.admin) : pode(meta.permissao);
 }
 
-// O que o papel não vê some do menu, em vez de ficar apagado.
+// O que o usuário não vê some do menu, em vez de ficar apagado.
 const grupos = computed(() => GRUPOS
   .map((grupo) => ({ ...grupo, itens: grupo.itens.filter((item) => podeVer(router.resolve({ name: item.nome }).meta)) }))
   .filter((grupo) => grupo.itens.length));
 
-const abas = computed(() => ABAS_NO_CELULAR[papel.value] ?? []);
+const abas = computed(() => {
+  const visiveis = grupos.value.flatMap((grupo) => grupo.itens.map((item) => item.nome));
+
+  return PRIORIDADE_DAS_ABAS.filter((nome) => visiveis.includes(nome)).slice(0, 4);
+});
 const temMais = computed(() => grupos.value.some((grupo) => grupo.itens.some((item) => !abas.value.includes(item.nome))));
 
 const proibido = computed(() => !podeVer(route.meta));
@@ -154,7 +162,7 @@ const opcoesDaConta = [
 
           <SeletorEdicao />
 
-          <Tag :value="auth.usuario.papel" class="barra__papel" />
+          <Tag v-if="auth.usuario.perfil" :value="auth.usuario.perfil" class="barra__papel" />
 
           <button
             type="button"

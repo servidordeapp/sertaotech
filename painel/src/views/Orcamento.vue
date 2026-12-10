@@ -15,7 +15,7 @@ import PlanejarLote from '../components/orcamento/PlanejarLote.vue';
 import Receitas from '../components/orcamento/Receitas.vue';
 import VisaoGeral from '../components/orcamento/VisaoGeral.vue';
 import { api, salvaArquivo } from '../api.js';
-import { auth } from '../auth.js';
+import { auth, pode } from '../auth.js';
 import { carregaEdicoes, falhaDasEdicoes, useEdicao } from '../edicao.js';
 import { csv, dia, ETAPAS, SITUACOES_DE_DESPESA, valorCsv } from '../orcamento.js';
 
@@ -23,8 +23,12 @@ const toast = useToast();
 const edicao = useEdicao();
 
 const ano = computed(() => edicao.value?.ano ?? null);
-const veTudo = computed(() => ['admin', 'financeiro'].includes(auth.usuario?.papel));
-const editavel = computed(() => Boolean(edicao.value?.atual) || auth.usuario?.papel === 'admin');
+const veTudo = computed(() => pode('orcamento.ver') && pode('despesas.ver'));
+// Edição encerrada é só leitura, menos para o admin; fora isso, quem lança é quem tem a permissão.
+const abertaParaEdicao = computed(() => Boolean(edicao.value?.atual) || Boolean(auth.usuario?.admin));
+const editavelReceitas = computed(() => abertaParaEdicao.value && pode('receitas.gerir'));
+const editavelDespesas = computed(() => abertaParaEdicao.value && veTudo.value && pode('despesas.gerir'));
+const editavel = computed(() => editavelReceitas.value || editavelDespesas.value);
 
 const aba = ref(veTudo.value ? 'geral' : 'receitas');
 const ABAS = [
@@ -129,9 +133,9 @@ const opcoesDePlanejamento = computed(() => [
 ]);
 
 const descricao = computed(() => {
-  if (!veTudo.value) return 'Seu papel vê as receitas de patrocínio. Despesas e saldo ficam com financeiro e admin.';
+  if (!veTudo.value) return 'Seu perfil vê as receitas de patrocínio. Despesas e saldo ficam com quem tem acesso ao orçamento.';
   if (!edicao.value?.atual) {
-    return auth.usuario?.papel === 'admin'
+    return auth.usuario?.admin
       ? 'Edição encerrada. Como admin, você ainda lança o histórico dela, de onde saem o comparativo e a cópia.'
       : 'Edição encerrada: valores congelados para consulta e comparação.';
   }
@@ -165,7 +169,7 @@ watch(ano, () => {
   >
     <template v-if="dados && editavel" #acoes>
       <div class="acoes">
-        <template v-if="veTudo">
+        <template v-if="editavelDespesas">
           <Button
             label="Planejamento"
             icon="pi pi-angle-down"
@@ -179,7 +183,7 @@ watch(ano, () => {
           <Menu ref="menuDePlanejamento" :model="opcoesDePlanejamento" popup />
           <Button label="Despesa" icon="pi pi-plus" severity="secondary" outlined size="small" @click="form = { tipo: 'despesa' }" />
         </template>
-        <Button label="Receita" icon="pi pi-plus" size="small" @click="form = { tipo: 'receita' }" />
+        <Button v-if="editavelReceitas" label="Receita" icon="pi pi-plus" size="small" @click="form = { tipo: 'receita' }" />
       </div>
     </template>
 
@@ -188,13 +192,13 @@ watch(ano, () => {
     <Estado v-else-if="!dados" tipo="carregando" com-numeros />
 
     <template v-else>
-      <div v-if="!editavel" class="so-leitura">
+      <div v-if="!abertaParaEdicao" class="so-leitura">
         <i class="pi pi-lock" />
         Somente leitura. Para editar, volte para a edição atual no seletor do topo.
       </div>
 
       <!-- Sem lançamento nenhum, o que importa é por onde começar. -->
-      <section v-if="semLancamentos && editavel && veTudo" class="cartao comeco">
+      <section v-if="semLancamentos && editavelDespesas" class="cartao comeco">
         <span class="comeco__icone"><i class="pi pi-wallet" /></span>
         <div>
           <h2 class="comeco__titulo">Edição {{ ano }} ainda não tem orçamento</h2>
@@ -246,7 +250,7 @@ watch(ano, () => {
           v-else-if="aba === 'receitas'"
           :receitas="dados.receitas"
           :lista-de-espera="dados.listaDeEspera"
-          :editavel="editavel"
+          :editavel="editavelReceitas"
           @editar="form = { tipo: 'receita', item: $event }"
           @mover="mover"
           @da-lista="form = { tipo: 'receita', candidato: $event }"
@@ -255,7 +259,7 @@ watch(ano, () => {
           v-else
           :despesas="dados.despesas"
           :categorias="dados.categorias"
-          :editavel="editavel"
+          :editavel="editavelDespesas"
           @editar="form = { tipo: 'despesa', item: $event }"
         />
       </template>

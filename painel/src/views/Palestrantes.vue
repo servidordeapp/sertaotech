@@ -7,7 +7,7 @@ import Pagina from '../components/Pagina.vue';
 import FormPalestrante from '../components/palestrantes/FormPalestrante.vue';
 import Funil from '../components/palestrantes/Funil.vue';
 import { api, salvaArquivo } from '../api.js';
-import { auth } from '../auth.js';
+import { auth, pode } from '../auth.js';
 import { carregaEdicoes, falhaDasEdicoes, useEdicao } from '../edicao.js';
 import { csv, dia, valorCsv } from '../orcamento.js';
 import { custoTotal, ETAPAS, FORMATOS, GENEROS, rotulo, TRILHAS } from '../palestrantes.js';
@@ -16,7 +16,7 @@ const toast = useToast();
 const edicao = useEdicao();
 
 const ano = computed(() => edicao.value?.ano ?? null);
-const editavel = computed(() => Boolean(edicao.value?.atual) || auth.usuario?.papel === 'admin');
+const editavel = computed(() => (Boolean(edicao.value?.atual) || Boolean(auth.usuario?.admin)) && pode('palestrantes.gerir'));
 
 // A data de "hoje" é a de Parnaíba, como na api: o fuso do navegador não manda.
 const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Fortaleza' }).format(new Date());

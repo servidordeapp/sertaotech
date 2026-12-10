@@ -12,9 +12,22 @@ export const auth = reactive({
   carregado: false,
 });
 
-/** Para onde vai quem entra sem destino: o financeiro não tem tela de inscrições. */
+/**
+ * Tem a permissão? Aceita uma chave ou uma lista (basta uma). Admin passa por
+ * tudo. É só para esconder o que não serve: quem tranca é a api, que responde 403.
+ */
+export function pode(permissao) {
+  const usuario = auth.usuario;
+
+  if (!usuario || !permissao) return Boolean(usuario);
+  if (usuario.admin) return true;
+
+  return [permissao].flat().some((chave) => usuario.permissoes.includes(chave));
+}
+
+/** Todo mundo logado tem um dashboard (cada perfil o seu, por enquanto só o esqueleto). */
 export function telaInicial() {
-  return { name: auth.usuario?.papel === 'financeiro' ? 'orcamento' : 'inscricoes' };
+  return { name: 'dashboard' };
 }
 
 export async function carregaSessao() {

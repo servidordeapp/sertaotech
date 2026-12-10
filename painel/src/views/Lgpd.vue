@@ -11,6 +11,7 @@ import { useToast } from 'primevue/usetoast';
 import Estado from '../components/Estado.vue';
 import Pagina from '../components/Pagina.vue';
 import { api } from '../api.js';
+import { pode } from '../auth.js';
 import { SITUACOES, rotuloDoTipo } from '../certificados.js';
 import { dataHora } from '../formato.js';
 
@@ -205,7 +206,7 @@ onMounted(carregaAuditoria);
             Esta pessoa tem {{ emitidos.length }} certificado(s) emitido(s). Antes de excluir, avise que o certificado sai da página de validação e peça que guarde o PDF: com o arquivo, ela ainda comprova que é o original.
           </Message>
 
-          <div v-if="temAlgo" class="consulta__acoes">
+          <div v-if="temAlgo && pode('lgpd.gerir')" class="consulta__acoes">
             <Button label="Anonimizar titular" icon="pi pi-trash" severity="danger" size="small" :disabled="faltaEscolher" @click="pedirAnonimizacao" />
           </div>
         </template>

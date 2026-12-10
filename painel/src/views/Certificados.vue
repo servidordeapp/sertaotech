@@ -15,6 +15,7 @@ import { useToast } from 'primevue/usetoast';
 import Estado from '../components/Estado.vue';
 import Pagina from '../components/Pagina.vue';
 import FormCertificado from '../components/certificados/FormCertificado.vue';
+import { pode } from '../auth.js';
 import { api, baixaAnexo } from '../api.js';
 import { SITUACOES, TIPOS, rotuloDoTipo } from '../certificados.js';
 import { falhaDasEdicoes, carregaEdicoes, useEdicao } from '../edicao.js';
@@ -214,7 +215,7 @@ async function copiaLink(linha) {
     :descricao="`Prepare, revise e emita os certificados da edição ${ano ?? ''}. Rascunho muda à vontade; emitido é documento e só se revoga.`"
   >
     <template #acoes>
-      <div class="acoes">
+      <div v-if="pode('certificados.gerir')" class="acoes">
         <Button label="Preparar" icon="pi pi-sync" severity="secondary" outlined :loading="ocupado === 'preparar'" @click="preparar(false)" />
         <Button label="Preparar com inscritos sem check-in" icon="pi pi-users" severity="secondary" outlined :loading="ocupado === 'preparar'" @click="preparar(true)" />
         <Button label="Adicionar" icon="pi pi-plus" severity="secondary" outlined @click="formulario = {}" />
@@ -372,7 +373,7 @@ async function copiaLink(linha) {
               <div v-if="data.situacao === 'emitido'" class="apoio">{{ data.acessado_em ? 'Acessou em ' + new Date(data.acessado_em).toLocaleString('pt-BR') : 'Ainda não acessou' }}</div>
             </template>
           </Column>
-          <Column header="" class="coluna-acoes">
+          <Column v-if="pode('certificados.gerir')" header="" class="coluna-acoes">
             <template #body="{ data }">
               <div class="acoes-linha">
                 <template v-if="data.situacao === 'rascunho'">

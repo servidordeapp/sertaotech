@@ -7,7 +7,7 @@ import FormGerar from '../components/cronograma/FormGerar.vue';
 import LinkParceiros from '../components/cronograma/LinkParceiros.vue';
 import FormSlot from '../components/cronograma/FormSlot.vue';
 import { api } from '../api.js';
-import { auth } from '../auth.js';
+import { auth, pode } from '../auth.js';
 import { carregaEdicoes, falhaDasEdicoes, useEdicao } from '../edicao.js';
 import { dia as formataDia } from '../orcamento.js';
 import { CONFIRMADAS, rotulo, TRILHAS } from '../palestrantes.js';
@@ -15,7 +15,7 @@ import { CONFIRMADAS, rotulo, TRILHAS } from '../palestrantes.js';
 const edicao = useEdicao();
 
 const ano = computed(() => edicao.value?.ano ?? null);
-const editavel = computed(() => Boolean(edicao.value?.atual) || auth.usuario?.papel === 'admin');
+const editavel = computed(() => (Boolean(edicao.value?.atual) || Boolean(auth.usuario?.admin)) && pode('cronograma.gerir'));
 
 const slots = ref(null);
 const palestrantes = ref([]);

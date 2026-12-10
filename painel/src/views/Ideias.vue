@@ -8,7 +8,7 @@ import { useToast } from 'primevue/usetoast';
 import Estado from '../components/Estado.vue';
 import Pagina from '../components/Pagina.vue';
 import { api } from '../api.js';
-import { auth } from '../auth.js';
+import { auth, pode } from '../auth.js';
 import { carregaEdicoes, falhaDasEdicoes, useEdicao } from '../edicao.js';
 import { CATEGORIAS, PRIORIDADES, porRelevancia, progresso, STATUS, TIPOS } from '../ideias.js';
 import { brl, dia } from '../orcamento.js';
@@ -19,7 +19,7 @@ const edicao = useEdicao();
 const toast = useToast();
 
 const ano = computed(() => edicao.value?.ano ?? null);
-const editavel = computed(() => Boolean(edicao.value?.atual) || auth.usuario?.papel === 'admin');
+const editavel = computed(() => (Boolean(edicao.value?.atual) || Boolean(auth.usuario?.admin)) && pode('ideias.gerir'));
 
 const ideias = ref(null);
 const responsaveis = ref([]);

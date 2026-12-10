@@ -101,7 +101,7 @@ const consumoDeEmail = computed(() => {
     eyebrow="Evento · lista de espera"
     titulo="Métricas"
     :descricao="metricas?.tipos.length === 1
-      ? `Recorte de ${metricas.tipos[0]}, conforme o seu papel.`
+      ? `Recorte de ${metricas.tipos[0]}, conforme o seu perfil.`
       : 'Como a lista de espera está crescendo e quem está chegando.'"
   >
     <Estado v-if="erro" tipo="erro" :falha="erro" @tentar="carrega" />

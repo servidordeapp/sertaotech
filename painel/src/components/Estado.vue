@@ -20,7 +20,7 @@ defineEmits(['tentar']);
 const PADRAO = {
   vazio: { icone: 'pi-inbox', titulo: 'Nada por aqui ainda', texto: 'Quando chegarem registros, eles aparecem aqui.' },
   erro: { icone: 'pi-exclamation-triangle', titulo: 'Não deu para carregar agora', texto: 'A api não respondeu como devia. Nada foi alterado — tente de novo em instantes.' },
-  proibido: { icone: 'pi-lock', titulo: 'Esta área não faz parte do seu papel', texto: 'Se você precisa deste acesso, peça a alguém com papel admin.' },
+  proibido: { icone: 'pi-lock', titulo: 'Esta área não faz parte do seu perfil', texto: 'Se você precisa deste acesso, peça a alguém com perfil admin.' },
 };
 
 const conteudo = computed(() => PADRAO[props.tipo]);
@@ -45,7 +45,7 @@ const conteudo = computed(() => PADRAO[props.tipo]);
     <p class="estado__texto">{{ texto ?? conteudo.texto }}</p>
 
     <div v-if="tipo === 'proibido'" class="estado__papel">
-      Seu papel: <Tag :value="auth.usuario?.papel" severity="secondary" />
+      Seu perfil: <Tag :value="auth.usuario?.perfil ?? 'nenhum'" severity="secondary" />
       <span class="mono">HTTP 403</span>
     </div>
 

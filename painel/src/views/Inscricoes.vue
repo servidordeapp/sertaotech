@@ -30,7 +30,7 @@ const porPagina = ref(25);
 const tipo = ref('');
 const busca = ref('');
 
-// O papel manda: quem só enxerga um tipo não precisa de filtro de tipo.
+// O perfil manda: quem só enxerga um tipo não precisa de filtro de tipo.
 const tipos = computed(() => auth.usuario?.tipos_visiveis ?? []);
 const opcoesDeTipo = computed(() => [
   { rotulo: 'Todos', valor: '' },
@@ -122,7 +122,7 @@ function semConsentimento(dados) {
     eyebrow="Pessoas · lista de espera"
     titulo="Inscrições"
     :descricao="tipos.length === 1
-      ? `Você vê apenas inscrições de ${tipos[0]}, conforme o seu papel.`
+      ? `Você vê apenas inscrições de ${tipos[0]}, conforme o seu perfil.`
       : 'Quem entrou na lista de espera pelo site.'"
   >
     <template #acoes>

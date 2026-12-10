@@ -78,8 +78,9 @@ elo entre eles é só o e-mail.
 
 ## 6. Plataforma
 
-- **Permissões mais finas** que os quatro papéis fixos (admin, comercial,
-  curadoria, financeiro): por módulo ou por edição.
+- **Permissões por edição.** Perfis e permissões por módulo já existem
+  (`api/config/permissoes.php`); hoje valem para todas as edições.
+- **Dashboards funcionais por perfil.** As telas existem, só com placeholder.
 - **Notificações no painel** e visão de atividade recente.
 - **Importação por CSV** de planilhas de edições anteriores, para acelerar o
   item 1.
