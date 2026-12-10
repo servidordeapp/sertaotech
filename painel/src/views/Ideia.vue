@@ -268,7 +268,14 @@ async function exclui() {
 </template>
 
 <style scoped>
+/* Gruda sob a barra do topo (4rem): salvar e voltar ficam à mão em página longa. */
 .acoes {
+  position: sticky;
+  top: 4rem;
+  z-index: 10;
+  padding: var(--space-2) 0;
+  background: var(--surface-page, var(--sand-100));
+  border-bottom: 1.5px solid var(--border-default);
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
