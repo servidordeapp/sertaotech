@@ -1,8 +1,9 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Checkbox from 'primevue/checkbox';
+import Dialog from 'primevue/dialog';
 import InputNumber from 'primevue/inputnumber';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
@@ -45,6 +46,34 @@ const ano = computed(() => anoDaIdeia.value ?? edicao.value?.ano ?? null);
 
 const campos = reactive({});
 
+// Retrato do formulário no último carregamento ou salvamento: o que difere dele está pendente.
+const retrato = ref('');
+const pendente = computed(() => editavel.value && JSON.stringify(campos) !== retrato.value);
+const marcaSalvo = () => { retrato.value = JSON.stringify(campos); };
+
+// O roteador espera a resposta do modal: true deixa sair, false mantém aqui.
+const confirmandoSaida = ref(false);
+let decide = null;
+
+function responde(sair) {
+  confirmandoSaida.value = false;
+  decide?.(sair);
+  decide = null;
+}
+
+onBeforeRouteLeave(() => !pendente.value || new Promise((resolve) => {
+  decide = resolve;
+  confirmandoSaida.value = true;
+}));
+
+// Fechar a aba ou recarregar não passa pelo roteador.
+function avisaAoFechar(evento) {
+  if (pendente.value) evento.preventDefault();
+}
+
+onMounted(() => window.addEventListener('beforeunload', avisaAoFechar));
+onBeforeUnmount(() => window.removeEventListener('beforeunload', avisaAoFechar));
+
 function preenche(item) {
   Object.assign(campos, {
     titulo: item.titulo ?? '',
@@ -60,6 +89,7 @@ function preenche(item) {
     referencias: (item.referencias ?? []).map((r) => ({ rotulo: r.rotulo ?? '', url: r.url })),
     checklist: (item.checklist ?? []).map((c) => ({ ...c })),
   });
+  marcaSalvo();
 }
 
 // Resposta atrasada de outra ideia não pode sobrescrever a tela atual.
@@ -150,14 +180,19 @@ async function salva() {
   if (nova.value) {
     const resposta = await envia('POST', `/api/painel/ideias/${ano.value}`, corpo(), 'Ideia criada');
     // Vai para a página da ideia: é lá que os comentários passam a existir.
+    if (resposta) marcaSalvo();
     if (resposta) router.replace({ name: 'ideia', params: { id: resposta.data.id }, query: route.query });
   } else if (await envia('PATCH', `/api/painel/ideias/${id.value}`, corpo(), 'Ideia salva')) {
+    marcaSalvo();
     carrega();
   }
 }
 
 async function exclui() {
-  if (await envia('DELETE', `/api/painel/ideias/${id.value}`, undefined, 'Ideia excluída')) router.replace(voltar.value);
+  if (await envia('DELETE', `/api/painel/ideias/${id.value}`, undefined, 'Ideia excluída')) {
+    marcaSalvo();
+    router.replace(voltar.value);
+  }
 }
 </script>
 
@@ -264,6 +299,22 @@ async function exclui() {
 
       <Comentarios v-if="!nova" :ideia-id="Number(id)" :admin="auth.usuario?.papel === 'admin'" class="comentarios" />
     </template>
+
+    <Dialog
+      v-model:visible="confirmandoSaida"
+      modal
+      :draggable="false"
+      header="Alterações não salvas"
+      :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }"
+      @hide="responde(false)"
+    >
+      <p class="aviso-saida">Você mudou esta ideia e ainda não salvou. Se sair agora, essas alterações serão perdidas.</p>
+
+      <template #footer>
+        <Button label="Sair sem salvar" severity="danger" text @click="responde(true)" />
+        <Button label="Continuar editando" autofocus @click="responde(false)" />
+      </template>
+    </Dialog>
   </Pagina>
 </template>
 
@@ -354,5 +405,8 @@ async function exclui() {
 
 .lista__novo {
   align-self: flex-start;
+}
+.aviso-saida {
+  margin: 0;
 }
 </style>
