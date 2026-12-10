@@ -76,7 +76,7 @@ export const router = createRouter({
     },
     { path: '/emails', name: 'emails', component: Emails, meta: { permissao: 'emails.ver' } },
     { path: '/lgpd', name: 'lgpd', component: Lgpd, meta: { permissao: 'lgpd.ver' } },
-    { path: '/apresentacoes', name: 'apresentacoes', component: Apresentacoes, meta: { porEdicao: true } },
+    { path: '/apresentacoes', name: 'apresentacoes', component: Apresentacoes, meta: { admin: true, porEdicao: true } },
     {
       path: '/orcamento',
       name: 'orcamento',
