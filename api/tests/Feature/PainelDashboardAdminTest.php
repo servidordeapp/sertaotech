@@ -57,3 +57,19 @@ test('acesso, inscrições e auditoria só do admin', function () {
         ->assertJsonPath('acesso.sem_perfil', 1)
         ->assertJsonStructure(['emails' => ['hoje', 'limite_diario'], 'auditoria']);
 });
+
+test('meta de inscritos conta participantes e só o admin define', function () {
+    WaitlistEntry::query()->create(['tipo' => 'participante', 'nome' => 'X', 'email' => 'x@x.com', 'whatsapp' => '1', 'lgpd_versao' => 'v1', 'lgpd_aceito_em' => now(), 'dados' => []]);
+    WaitlistEntry::query()->create(['tipo' => 'palestrante', 'nome' => 'Y', 'email' => 'y@x.com', 'whatsapp' => '2', 'lgpd_versao' => 'v1', 'lgpd_aceito_em' => now(), 'dados' => []]);
+
+    $this->actingAs(User::factory()->perfil('comercial')->create())
+        ->putJson('/api/painel/edicoes/2027/metas', ['meta_inscritos' => 500])
+        ->assertForbidden();
+
+    $this->actingAs(User::factory()->perfil('admin')->create());
+    $this->putJson('/api/painel/edicoes/2027/metas', ['meta_inscritos' => 500])->assertOk()->assertJsonPath('meta_inscritos', 500);
+    $this->putJson('/api/painel/edicoes/2027/metas', ['meta_inscritos' => 0])->assertUnprocessable();
+    $this->getJson('/api/painel/dashboard/admin/2027')
+        ->assertJsonPath('metas.inscritos', 500)
+        ->assertJsonPath('metas.participantes', 1);
+});

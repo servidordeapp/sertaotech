@@ -23,7 +23,7 @@ class EdicoesController extends Controller
     }
 
     /** Cada meta é de um módulo: quem não gerencia o módulo não mexe na meta dele. */
-    private const PERMISSAO_DA_META = ['meta_palestrantes' => 'palestrantes.gerir', 'meta_receita_centavos' => 'receitas.gerir'];
+    private const PERMISSAO_DA_META = ['meta_palestrantes' => 'palestrantes.gerir', 'meta_receita_centavos' => 'receitas.gerir', 'meta_inscritos' => 'inscricoes.tipo.participante'];
 
     /** Metas da edição, cadastradas pelo dashboard. Nulo apaga a meta. */
     public function metas(Request $request, Edicao $edicao): JsonResponse
@@ -41,6 +41,7 @@ class EdicoesController extends Controller
         $metas = $request->validate([
             'meta_palestrantes'     => ['sometimes', 'nullable', 'integer', 'min:1', 'max:500'],
             'meta_receita_centavos' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2000000000'],
+            'meta_inscritos'        => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
         ]);
 
         $edicao->update($metas);

@@ -75,12 +75,12 @@ const pct = (valor, meta) => (meta ? Math.min(100, Math.round((valor / meta) * 1
 // ---- Metas ------------------------------------------------------------------
 
 const editandoMetas = ref(false);
-const metas = ref({ palestrantes: null, receita: null });
+const metas = ref({ palestrantes: null, receita: null, inscritos: null });
 const salvando = ref(false);
 const erros = ref({});
 
 function abreMetas() {
-  metas.value = { palestrantes: dados.value.metas.palestrantes, receita: reais(dados.value.metas.receita_centavos) };
+  metas.value = { palestrantes: dados.value.metas.palestrantes, receita: reais(dados.value.metas.receita_centavos), inscritos: dados.value.metas.inscritos };
   erros.value = {};
   editandoMetas.value = true;
 }
@@ -92,7 +92,7 @@ async function salvaMetas() {
   try {
     await api(`/api/painel/edicoes/${ano.value}/metas`, {
       metodo: 'PUT',
-      corpo: { meta_palestrantes: metas.value.palestrantes || null, meta_receita_centavos: metas.value.receita ? centavos(metas.value.receita) : null },
+      corpo: { meta_palestrantes: metas.value.palestrantes || null, meta_receita_centavos: metas.value.receita ? centavos(metas.value.receita) : null, meta_inscritos: metas.value.inscritos || null },
     });
     editandoMetas.value = false;
     toast.add({ severity: 'success', summary: 'Metas salvas', life: 3000 });
@@ -167,6 +167,12 @@ async function salvaMetas() {
 
             <ul class="metas">
               <li>
+                <span>Participantes inscritos</span>
+                <strong class="mono">{{ dados.metas.participantes }}<template v-if="dados.metas.inscritos"> / {{ dados.metas.inscritos }}</template></strong>
+                <ProgressBar v-if="dados.metas.inscritos" :value="pct(dados.metas.participantes, dados.metas.inscritos)" :show-value="false" aria-label="Progresso da meta de inscritos" />
+                <small v-else class="apoio">Sem meta definida</small>
+              </li>
+              <li>
                 <span>No palco</span>
                 <strong class="mono">{{ dados.metas.no_palco }}<template v-if="dados.metas.palestrantes"> / {{ dados.metas.palestrantes }}</template></strong>
                 <ProgressBar v-if="dados.metas.palestrantes" :value="pct(dados.metas.no_palco, dados.metas.palestrantes)" :show-value="false" aria-label="Progresso da meta de palestrantes" />
@@ -212,6 +218,10 @@ async function salvaMetas() {
 
       <Dialog v-model:visible="editandoMetas" modal :draggable="false" :header="`Metas da edição ${ano}`" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
         <form id="form-metas" class="form-meta" @submit.prevent="salvaMetas">
+          <label for="meta-inscritos">Participantes inscritos</label>
+          <InputNumber v-model="metas.inscritos" input-id="meta-inscritos" :min="1" :max="100000" :invalid="Boolean(erros.meta_inscritos)" />
+          <small v-if="erros.meta_inscritos" class="campo__erro">{{ erros.meta_inscritos[0] }}</small>
+
           <label for="meta-palestrantes">Pessoas no palco</label>
           <InputNumber v-model="metas.palestrantes" input-id="meta-palestrantes" :min="1" :max="500" :invalid="Boolean(erros.meta_palestrantes)" />
           <small v-if="erros.meta_palestrantes" class="campo__erro">{{ erros.meta_palestrantes[0] }}</small>

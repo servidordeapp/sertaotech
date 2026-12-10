@@ -38,8 +38,11 @@ class DashboardAdminController extends Controller
             'metas'    => [
                 'palestrantes'     => $edicao->meta_palestrantes,
                 'receita_centavos' => $edicao->meta_receita_centavos,
+                'inscritos'        => $edicao->meta_inscritos,
                 'no_palco'         => $this->numero($curadoria, 'palestrantes.no_palco'),
                 'contratado'       => $this->numero($comercial, 'funil.contratado'),
+                // Meta de inscritos conta participantes: palestrante e patrocinador têm metas próprias.
+                'participantes' => WaitlistEntry::query()->where('tipo', 'participante')->count(),
             ],
             'areas' => [
                 'curadoria' => [
