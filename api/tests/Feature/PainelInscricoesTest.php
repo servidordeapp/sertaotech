@@ -19,7 +19,7 @@ test('lista só os tipos do papel, mesmo pedindo outro tipo na mão', function (
     WaitlistEntry::factory()->palestrante()->create(['nome' => 'Palestrante Bia']);
     WaitlistEntry::factory()->patrocinador()->create(['nome' => 'Patrocinador Caio']);
 
-    $resposta = $this->actingAs(User::factory()->papel($papel)->create())
+    $resposta = $this->actingAs(User::factory()->perfil($papel)->create())
         ->getJson('/api/painel/inscricoes')
         ->assertOk();
 
@@ -71,7 +71,7 @@ test('export devolve CSV com cabeçalho e só o que o papel enxerga', function (
     WaitlistEntry::factory()->create(['nome' => 'Participante Ana']);
     WaitlistEntry::factory()->patrocinador()->create(['nome' => 'Patrocinador Caio']);
 
-    $csv = conteudo($this->actingAs(User::factory()->papel('comercial')->create())
+    $csv = conteudo($this->actingAs(User::factory()->perfil('comercial')->create())
         ->get('/api/painel/inscricoes/export')
         ->assertOk()
         ->assertHeader('Content-Type', 'text/csv; charset=UTF-8'));

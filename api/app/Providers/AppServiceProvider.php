@@ -27,28 +27,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // E-mail, LGPD e auditoria são do evento inteiro, não do recorte de um
-        // tipo de inscrição: só admin.
+        // Admin passa por tudo, inclusive permissão que ainda vai nascer.
+        Gate::before(fn (User $usuario): ?bool => $usuario->ehAdmin() ? true : null);
+
+        // Perfis, usuários e permissões: só o perfil admin, e não é delegável.
         Gate::define('painel-admin', fn (User $usuario): bool => $usuario->ehAdmin());
 
-        // Financeiro mexe em valor e não vê dado pessoal de inscrito.
-        Gate::define('painel-inscricoes', fn (User $usuario): bool => $usuario->tiposVisiveis() !== []);
-
-        // Saldo, margem e despesa ficam com quem cuida do dinheiro.
-        Gate::define('painel-orcamento', fn (User $usuario): bool => in_array($usuario->papel, ['admin', 'financeiro'], true));
-
-        // O comercial toca o funil: o valor da cota já é público no kit de patrocínio.
-        Gate::define('painel-receitas', fn (User $usuario): bool => in_array($usuario->papel, ['admin', 'financeiro', 'comercial'], true));
-
-        // Feedback fica com quem cuida do patrocinador. Depoimento pode trazer nome e cargo.
-        Gate::define('painel-feedbacks', fn (User $usuario): bool => in_array('patrocinador', $usuario->tiposVisiveis(), true));
-
-        // Cachê e contato de palestrante ficam com a curadoria; o comercial não vê.
-        Gate::define('painel-palestrantes', fn (User $usuario): bool => in_array($usuario->papel, ['admin', 'curadoria'], true));
-
-        // Ficha e busca de pessoa: quem vê algum tipo de inscrição. O que cada papel
-        // enxerga dentro da ficha é filtrado por `tiposVisiveis()`. Financeiro fica de fora.
-        Gate::define('painel-pessoas', fn (User $usuario): bool => $usuario->tiposVisiveis() !== []);
+        // Uma habilidade por permissão do config/permissoes.php (`can:modulo.acao`).
+        // Resolvem em memória: o User carrega as permissões em uma query só.
+        foreach (array_keys(config()->array('permissoes.permissoes')) as $chave) {
+            Gate::define((string) $chave, fn (User $usuario): bool => $usuario->temPermissao((string) $chave));
+        }
 
         RateLimiter::for('smtp', fn () => Limit::perDay(config()->integer('mail.limite_diario')));
 

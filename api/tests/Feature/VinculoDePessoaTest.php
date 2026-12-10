@@ -63,7 +63,7 @@ test('o escopo do painel respeita o papel e esconde anonimizadas', function () {
     $anonima = Pessoa::factory()->create(['anonimizado_em' => now()]);
     WaitlistEntry::factory()->patrocinador()->create(['pessoa_id' => $anonima->id]);
 
-    $ids = fn (string $papel): array => Pessoa::escopoDoPainel(User::factory()->papel($papel)->create())->pluck('id')->all();
+    $ids = fn (string $papel): array => Pessoa::escopoDoPainel(User::factory()->perfil($papel)->create())->pluck('id')->all();
 
     expect($ids('admin'))->toEqualCanonicalizing([$patrocinadora->id, $palestrante->id])
         ->and($ids('comercial'))->toBe([$patrocinadora->id])

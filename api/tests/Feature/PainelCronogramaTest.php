@@ -28,7 +28,7 @@ function slot(array $campos = []): Slot
 }
 
 test('quem acessa o cronograma', function (string $papel, int $status) {
-    $this->actingAs(User::factory()->papel($papel)->create());
+    $this->actingAs(User::factory()->perfil($papel)->create());
 
     $this->getJson('/api/painel/cronograma/2027')->assertStatus($status);
 })->with([
@@ -39,7 +39,7 @@ test('quem acessa o cronograma', function (string $papel, int $status) {
 ]);
 
 test('gera slots livres do início ao fim, de duração em duração', function () {
-    $this->actingAs(User::factory()->papel('admin')->create())
+    $this->actingAs(User::factory()->perfil('admin')->create())
         ->postJson('/api/painel/cronograma/2027/gerar', [
             'dia' => '2027-10-15', 'local' => 'Palco', 'inicio' => '09:00', 'fim' => '11:30', 'duracao' => 60, 'trilha' => 'principal',
         ])
@@ -55,7 +55,7 @@ test('gera slots livres do início ao fim, de duração em duração', function 
 test('gerar é tudo ou nada quando um horário conflita', function () {
     slot(['inicio' => '10:00', 'fim' => '11:00']);
 
-    $this->actingAs(User::factory()->papel('admin')->create())
+    $this->actingAs(User::factory()->perfil('admin')->create())
         ->postJson('/api/painel/cronograma/2027/gerar', [
             'dia' => '2027-10-15', 'local' => 'Palco', 'inicio' => '09:00', 'fim' => '12:00', 'duracao' => 60,
         ])
@@ -66,7 +66,7 @@ test('gerar é tudo ou nada quando um horário conflita', function () {
 });
 
 test('locais diferentes rodam em paralelo; encostar não é conflito', function () {
-    $this->actingAs(User::factory()->papel('admin')->create());
+    $this->actingAs(User::factory()->perfil('admin')->create());
     slot();
 
     $this->postJson('/api/painel/cronograma/2027', ['dia' => '2027-10-15', 'inicio' => '09:00', 'fim' => '10:00', 'local' => 'Hall'])->assertCreated();
@@ -76,7 +76,7 @@ test('locais diferentes rodam em paralelo; encostar não é conflito', function 
 });
 
 test('fim precisa ser depois do início', function () {
-    $this->actingAs(User::factory()->papel('admin')->create())
+    $this->actingAs(User::factory()->perfil('admin')->create())
         ->postJson('/api/painel/cronograma/2027', ['dia' => '2027-10-15', 'inicio' => '10:00', 'fim' => '09:00', 'local' => 'Palco'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('fim');
@@ -85,7 +85,7 @@ test('fim precisa ser depois do início', function () {
 test('vincula palestrante, limpa o texto livre e vice-versa', function () {
     $palestrante = edicao2027()->palestrantes()->create(['nome' => 'Ana', 'email' => 'ana@ex.com', 'status' => 'confirmado']);
     $slot        = slot(['ocupante' => 'Coffee']);
-    $this->actingAs(User::factory()->papel('curadoria')->create());
+    $this->actingAs(User::factory()->perfil('curadoria')->create());
 
     $this->patchJson("/api/painel/cronograma/slots/{$slot->id}", ['palestrante_id' => $palestrante->id])
         ->assertOk()
@@ -108,7 +108,7 @@ test('a mesma pessoa não ocupa dois slots ao mesmo tempo', function () {
     slot(['palestrante_id' => $palestrante->id]);
     $outro = slot(['local' => 'Hall']);
 
-    $this->actingAs(User::factory()->papel('admin')->create())
+    $this->actingAs(User::factory()->perfil('admin')->create())
         ->patchJson("/api/painel/cronograma/slots/{$outro->id}", ['palestrante_id' => $palestrante->id])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('palestrante_id');
@@ -119,7 +119,7 @@ test('palestrante de outra edição não entra', function () {
     $p     = $outra->palestrantes()->create(['nome' => 'Bia', 'email' => 'bia@ex.com']);
     $slot  = slot();
 
-    $this->actingAs(User::factory()->papel('admin')->create())
+    $this->actingAs(User::factory()->perfil('admin')->create())
         ->patchJson("/api/painel/cronograma/slots/{$slot->id}", ['palestrante_id' => $p->id])
         ->assertUnprocessable();
 });
@@ -137,7 +137,7 @@ test('edição encerrada é só leitura para quem não é admin', function () {
     $antiga = Edicao::query()->where('ano', '<', 2027)->firstOrFail();
     $slot   = $antiga->slots()->create(['dia' => '2026-10-09', 'inicio' => '09:00', 'fim' => '10:00', 'local' => 'Palco']);
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->deleteJson("/api/painel/cronograma/slots/{$slot->id}")
         ->assertForbidden();
 });
@@ -145,7 +145,7 @@ test('edição encerrada é só leitura para quem não é admin', function () {
 test('apaga o slot', function () {
     $slot = slot();
 
-    $this->actingAs(User::factory()->papel('admin')->create())
+    $this->actingAs(User::factory()->perfil('admin')->create())
         ->deleteJson("/api/painel/cronograma/slots/{$slot->id}")
         ->assertOk();
 
@@ -154,7 +154,7 @@ test('apaga o slot', function () {
 });
 
 test('liga, troca e desliga o link dos parceiros', function () {
-    $this->actingAs(User::factory()->papel('curadoria')->create());
+    $this->actingAs(User::factory()->perfil('curadoria')->create());
 
     $this->getJson('/api/painel/cronograma/2027/link')->assertJsonPath('data.url', null);
 
@@ -171,7 +171,7 @@ test('liga, troca e desliga o link dos parceiros', function () {
 });
 
 test('comercial não gerencia o link', function () {
-    $this->actingAs(User::factory()->papel('comercial')->create())
+    $this->actingAs(User::factory()->perfil('comercial')->create())
         ->postJson('/api/painel/cronograma/2027/link')
         ->assertForbidden();
 });

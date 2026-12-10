@@ -51,7 +51,7 @@ test('só revoga certificado emitido e válido, e com motivo', function () {
     $this->actingAs($admin)->postJson("/api/painel/certificados/{$rascunho->id}/revogar", ['motivo' => 'X'])->assertStatus(409);
     $this->actingAs($admin)->postJson("/api/painel/certificados/{$revogado->id}/revogar", ['motivo' => 'X'])->assertStatus(409);
     $this->actingAs($admin)->postJson("/api/painel/certificados/{$emitido->id}/revogar")->assertJsonValidationErrors('motivo');
-    $this->actingAs(User::factory()->papel('financeiro')->create())
+    $this->actingAs(User::factory()->perfil('financeiro')->create())
         ->postJson("/api/painel/certificados/{$emitido->id}/revogar", ['motivo' => 'X'])
         ->assertForbidden();
 });

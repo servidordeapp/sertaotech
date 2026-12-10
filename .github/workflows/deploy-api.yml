@@ -207,5 +207,6 @@ jobs:
             $COMPOSER install --no-interaction --prefer-dist --optimize-autoloader --no-dev
             $PHP artisan optimize:clear
             $PHP artisan migrate --force
+            $PHP artisan db:seed --class=PerfisPermissoesSeeder --force
             $PHP artisan optimize
             $PHP artisan queue:restart

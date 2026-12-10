@@ -16,7 +16,7 @@ beforeEach(fn () => test()->withHeader('Origin', 'http://localhost:5173'));
 
 
 test('só o admin mexe nos certificados', function (string $papel) {
-    $usuario     = User::factory()->papel($papel)->create();
+    $usuario     = User::factory()->perfil($papel)->create();
     $certificado = Certificado::factory()->create();
 
     $this->actingAs($usuario)->getJson('/api/painel/certificados/2026')->assertForbidden();

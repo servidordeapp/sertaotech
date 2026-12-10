@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Perfil;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -15,33 +16,34 @@ use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
 /**
- * Cria ou atualiza quem entra no painel. Não há tela de cadastro de propósito:
- * conta nova sai daqui, por SSH, e só.
+ * Cria ou atualiza quem entra no painel. É também o jeito de criar o primeiro
+ * admin: depois dele, os demais usuários saem da tela de usuários.
  */
 class PainelUsuario extends Command
 {
     protected $signature = 'painel:usuario
                             {--email= : E-mail de quem entra}
                             {--nome= : Nome exibido}
-                            {--papel= : admin, comercial, curadoria ou financeiro}';
+                            {--perfil= : Nome de um perfil existente (admin, comercial…)}';
 
     protected $description = 'Cria (ou atualiza) um usuário do painel';
 
     public function handle(): int
     {
-        $papeis = array_keys(User::PAPEIS);
+        /** @var list<string> $perfis */
+        $perfis = Perfil::query()->orderBy('id')->pluck('nome')->all();
 
-        $email = $this->option('email') ?? text('E-mail', required: true);
-        $nome  = $this->option('nome') ?? text('Nome', required: true);
-        $papel = $this->option('papel') ?? select('Papel', $papeis);
-        $senha = perguntaSenha('Senha', required: true);
+        $email  = $this->option('email') ?? text('E-mail', required: true);
+        $nome   = $this->option('nome') ?? text('Nome', required: true);
+        $perfil = $this->option('perfil') ?? select('Perfil', $perfis);
+        $senha  = perguntaSenha('Senha', required: true);
 
-        $dados = ['email' => $email, 'name' => $nome, 'papel' => $papel, 'password' => $senha];
+        $dados = ['email' => $email, 'name' => $nome, 'perfil' => $perfil, 'password' => $senha];
 
         $validacao = Validator::make($dados, [
             'email'    => ['required', 'email'],
             'name'     => ['required', 'string', 'max:120'],
-            'papel'    => ['required', Rule::in($papeis)],
+            'perfil'   => ['required', Rule::in($perfis)],
             'password' => ['required', Password::min(12)],
         ]);
 
@@ -54,19 +56,20 @@ class PainelUsuario extends Command
         }
 
         // updateOrCreate: rodar de novo com o mesmo e-mail troca a senha ou o
-        // papel, em vez de estourar no índice único.
+        // perfil, em vez de estourar no índice único. O perfil informado passa a
+        // ser o único do usuário.
         $usuario = User::updateOrCreate(['email' => $email], [
             'name'     => $nome,
-            'papel'    => $papel,
             'password' => $senha,
         ]);
+        $usuario->sincronizaPerfis([Perfil::query()->where('nome', $perfil)->firstOrFail()->id]);
 
         $this->info(sprintf(
             '%s %s (%s) como %s.',
             $usuario->wasRecentlyCreated ? 'Criado' : 'Atualizado',
             $nome,
             $email,
-            $papel,
+            $perfil,
         ));
 
         return self::SUCCESS;

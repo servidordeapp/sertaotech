@@ -75,7 +75,7 @@ test('novo envio da mesma empresa não apaga o anterior', function () {
 
 test('painel só abre para admin e comercial', function (string $papel, int $status) {
     $this->withHeader('Origin', 'http://localhost:5173')
-        ->actingAs(User::factory()->papel($papel)->create())
+        ->actingAs(User::factory()->perfil($papel)->create())
         ->getJson('/api/painel/feedbacks/2026')
         ->assertStatus($status);
 })->with([

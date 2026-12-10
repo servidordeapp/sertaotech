@@ -340,7 +340,7 @@ test('recusa edição que não existe', function () {
 
 test('só um admin do painel responde pela importação', function (?string $papel) {
     escrevePlanilha($this->arquivo, [ingresso()]);
-    $email = $papel === null ? 'ninguem@ex.com' : User::factory()->papel($papel)->create()->email;
+    $email = $papel === null ? 'ninguem@ex.com' : User::factory()->perfil($papel)->create()->email;
 
     importa(['--por' => $email])->expectsOutputToContain('--por precisa ser')->assertFailed();
 

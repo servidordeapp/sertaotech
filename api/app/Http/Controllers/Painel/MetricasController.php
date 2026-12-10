@@ -62,7 +62,7 @@ class MetricasController extends Controller
             'distribuicoes' => $this->distribuicoes($tipos),
             // Volume de e-mail é operação do evento inteiro, não de um tipo:
             // só o admin vê.
-            'emails' => $usuario->ehAdmin() ? $this->emails() : null,
+            'emails' => $usuario->temPermissao('emails.ver') ? $this->emails() : null,
         ]);
     }
 

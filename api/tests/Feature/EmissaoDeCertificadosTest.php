@@ -140,7 +140,7 @@ test('a prévia devolve o PDF sem emitir nada', function (string $tipo) {
 })->with(Certificado::TIPOS);
 
 test('só o admin emite e vê a prévia', function () {
-    $usuario     = User::factory()->papel('financeiro')->create();
+    $usuario     = User::factory()->perfil('financeiro')->create();
     $certificado = Certificado::factory()->create();
 
     $this->actingAs($usuario)->getJson('/api/painel/certificados/2026/previa')->assertForbidden();

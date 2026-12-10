@@ -65,8 +65,6 @@ class Palestrante extends Model
         ];
     }
 
-    public const PAPEIS_DO_FUNIL = ['admin', 'curadoria'];
-
     /** @return BelongsTo<Pessoa, $this> */
     public function pessoa(): BelongsTo
     {

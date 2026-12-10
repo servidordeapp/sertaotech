@@ -21,7 +21,7 @@ function edicaoDe(int $ano): int
 test('só o admin vê os participantes', function (string $papel) {
     Participante::factory()->create();
 
-    $this->actingAs(User::factory()->papel($papel)->create())
+    $this->actingAs(User::factory()->perfil($papel)->create())
         ->getJson('/api/painel/participantes/2026')
         ->assertForbidden();
 })->with(['comercial', 'curadoria', 'financeiro']);
@@ -148,7 +148,7 @@ describe('selo na lista de espera', function () {
         WaitlistEntry::factory()->patrocinador()->create(['email' => 'ana@ex.com']);
         Participante::factory()->create(['email' => 'ana@ex.com']);
 
-        $this->actingAs(User::factory()->papel('comercial')->create())
+        $this->actingAs(User::factory()->perfil('comercial')->create())
             ->getJson('/api/painel/inscricoes')
             ->assertOk()
             ->assertJsonCount(1, 'data')

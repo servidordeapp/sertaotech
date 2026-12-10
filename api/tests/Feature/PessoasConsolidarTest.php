@@ -99,7 +99,7 @@ test('sem terminal e sem --sem-perguntar o comando recusa rodar', function () {
 });
 
 test('só admin responde pela consolidação', function () {
-    User::factory()->papel('curadoria')->create(['email' => 'cur@ex.com']);
+    User::factory()->perfil('curadoria')->create(['email' => 'cur@ex.com']);
 
     $this->artisan('pessoas:consolidar', ['--por' => 'cur@ex.com', '--sem-perguntar' => true])->assertFailed();
 

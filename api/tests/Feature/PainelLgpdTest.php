@@ -20,7 +20,7 @@ uses(RefreshDatabase::class);
 beforeEach(fn () => test()->withHeader('Origin', 'http://localhost:5173'));
 
 test('só admin alcança e-mails, LGPD e auditoria', function (string $papel) {
-    $this->actingAs(User::factory()->papel($papel)->create());
+    $this->actingAs(User::factory()->perfil($papel)->create());
 
     $this->getJson('/api/painel/emails')->assertForbidden();
     $this->getJson('/api/painel/lgpd?email=ana@ex.com')->assertForbidden();
@@ -299,7 +299,7 @@ test('a consulta traz a pessoa, lista as do e-mail dividido e conta as fichas se
 
 test('só admin escolhe pessoa na LGPD', function (string $papel) {
     $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
-    $this->actingAs(User::factory()->papel($papel)->create());
+    $this->actingAs(User::factory()->perfil($papel)->create());
 
     $this->getJson('/api/painel/lgpd?email=ana@ex.com&pessoa_id='.$pessoa->id)->assertForbidden();
     $this->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com', 'pessoa_id' => $pessoa->id])->assertForbidden();

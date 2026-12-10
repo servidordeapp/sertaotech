@@ -71,7 +71,7 @@ test('disparo pede confirmação e é só do admin', function () {
         ->postJson('/api/painel/certificados/2026/avisar')
         ->assertJsonValidationErrors('confirmar');
 
-    $this->actingAs(User::factory()->papel('financeiro')->create())
+    $this->actingAs(User::factory()->perfil('financeiro')->create())
         ->postJson('/api/painel/certificados/2026/avisar', ['confirmar' => true])
         ->assertForbidden();
 });

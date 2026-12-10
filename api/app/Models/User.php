@@ -9,11 +9,15 @@ use App\Models\Concerns\TemFoto;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 
-#[Fillable(['name', 'email', 'password', 'papel', 'foto_caminho'])]
+#[Fillable(['name', 'email', 'password', 'foto_caminho'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -23,20 +27,13 @@ class User extends Authenticatable
     use Notifiable;
 
     /**
-     * Papel do painel => tipos de inscrição que ele enxerga.
+     * Perfis e permissões, carregados uma vez por instância (uma query) e
+     * reaproveitados por todos os Gates da request. Sem cache entre requests:
+     * mudar perfil vale na hora.
      *
-     * Papéis fixos não pagam um pacote de permissões. Papel que não está aqui
-     * não vê nada (ver `tiposVisiveis()`). O financeiro está de propósito, sem
-     * tipo nenhum: entra no orçamento, não nas inscrições.
-     *
-     * @var array<string, list<string>>
+     * @var array{admin: bool, perfis: list<string>, permissoes: list<string>}|null
      */
-    public const PAPEIS = [
-        'admin'      => WaitlistEntry::TIPOS,
-        'comercial'  => ['patrocinador'],
-        'curadoria'  => ['palestrante'],
-        'financeiro' => [],
-    ];
+    private ?array $acesso = null;
 
     /**
      * Get the attributes that should be cast.
@@ -51,14 +48,109 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return BelongsToMany<Perfil, $this> */
+    public function perfis(): BelongsToMany
+    {
+        return $this->belongsToMany(Perfil::class, 'perfil_user', 'user_id', 'perfil_id');
+    }
+
+    /** @param list<int> $ids */
+    public function sincronizaPerfis(array $ids): void
+    {
+        $this->perfis()->sync($ids);
+        $this->acesso = null;
+    }
+
+    public function refresh(): static
+    {
+        $this->acesso = null;
+
+        return parent::refresh();
+    }
+
+    /** Admin tem acesso total: passa por qualquer permissão, inclusive as futuras. */
+    public function ehAdmin(): bool
+    {
+        return $this->acesso()['admin'];
+    }
+
+    public function temPermissao(string $chave): bool
+    {
+        $acesso = $this->acesso();
+
+        return $acesso['admin'] || in_array($chave, $acesso['permissoes'], true);
+    }
+
+    /** @return list<string> */
+    public function permissoes(): array
+    {
+        return $this->acesso()['permissoes'];
+    }
+
+    /** Primeiro perfil, o que o painel mostra e usa para escolher o dashboard. */
+    public function perfilPrincipal(): ?string
+    {
+        return $this->acesso()['perfis'][0] ?? null;
+    }
+
     /** @return list<string> */
     public function tiposVisiveis(): array
     {
-        return self::PAPEIS[$this->papel] ?? [];
+        return array_values(array_filter(
+            WaitlistEntry::TIPOS,
+            fn (string $tipo): bool => $this->temPermissao('inscricoes.tipo.'.$tipo),
+        ));
     }
 
-    public function ehAdmin(): bool
+    /**
+     * Quem tem a permissão por algum perfil (ou é admin).
+     *
+     * @param Builder<User> $consulta
+     */
+    #[Scope]
+    protected function comPermissao(Builder $consulta, string $chave): void
     {
-        return $this->papel === 'admin';
+        $consulta->whereHas('perfis', fn (Builder $perfil): Builder => $perfil
+            ->where('nome', Perfil::ADMIN)
+            ->orWhereHas('permissoes', fn (Builder $permissao): Builder => $permissao->where('chave', $chave)));
+    }
+
+    /** @return array{admin: bool, perfis: list<string>, permissoes: list<string>} */
+    private function acesso(): array
+    {
+        return $this->acesso ??= $this->carregaAcesso();
+    }
+
+    /** @return array{admin: bool, perfis: list<string>, permissoes: list<string>} */
+    private function carregaAcesso(): array
+    {
+        $perfis     = [];
+        $permissoes = [];
+
+        $linhas = DB::table('perfil_user as pu')
+            ->join('perfis as p', 'p.id', '=', 'pu.perfil_id')
+            ->leftJoin('perfil_permissao as pp', 'pp.perfil_id', '=', 'p.id')
+            ->leftJoin('permissoes as pm', 'pm.id', '=', 'pp.permissao_id')
+            ->where('pu.user_id', $this->getKey())
+            ->orderBy('p.id')
+            ->get(['p.nome as perfil', 'pm.chave']);
+
+        foreach ($linhas as $linha) {
+            if (is_string($linha->perfil)) {
+                $perfis[$linha->perfil] = $linha->perfil;
+            }
+
+            if (is_string($linha->chave)) {
+                $permissoes[$linha->chave] = $linha->chave;
+            }
+        }
+
+        $admin = isset($perfis[Perfil::ADMIN]);
+
+        return [
+            'admin'      => $admin,
+            'perfis'     => array_values($perfis),
+            'permissoes' => $admin ? array_map('strval', array_keys(config()->array('permissoes.permissoes'))) : array_values($permissoes),
+        ];
     }
 }

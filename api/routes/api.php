@@ -21,10 +21,13 @@ use App\Http\Controllers\Painel\MetricasController;
 use App\Http\Controllers\Painel\PalestrantesController;
 use App\Http\Controllers\Painel\ParticipantesController;
 use App\Http\Controllers\Painel\PerfilController;
+use App\Http\Controllers\Painel\PerfisController;
+use App\Http\Controllers\Painel\PermissoesController;
 use App\Http\Controllers\Painel\PessoasController;
 use App\Http\Controllers\Painel\ReceitasController;
 use App\Http\Controllers\Painel\ResumoOrcamentoController;
 use App\Http\Controllers\Painel\SessaoController;
+use App\Http\Controllers\Painel\UsuariosController;
 use App\Http\Controllers\WaitlistController;
 use App\Http\Middleware\AutenticaParticipante;
 use Illuminate\Support\Facades\Route;
@@ -77,99 +80,120 @@ Route::prefix('painel')->group(function (): void {
 
         Route::get('edicoes', [EdicoesController::class, 'index']);
 
-        Route::middleware('can:painel-inscricoes')->group(function (): void {
+        Route::middleware('can:inscricoes.ver')->group(function (): void {
             // Antes de `inscricoes/{id}`, que ainda virá: /export casaria com {id}.
             Route::get('inscricoes/export', [InscricoesController::class, 'export']);
             Route::get('inscricoes', [InscricoesController::class, 'index']);
-
-            Route::get('metricas', [MetricasController::class, 'index']);
         });
 
-        Route::get('feedbacks/{edicao:ano}', [FeedbacksController::class, 'index'])->middleware('can:painel-feedbacks');
+        Route::get('metricas', [MetricasController::class, 'index'])->middleware('can:metricas.ver');
 
-        Route::middleware('can:painel-receitas')->prefix('orcamento')->group(function (): void {
-            Route::get('{edicao:ano}/receitas', [ReceitasController::class, 'index']);
-            Route::post('{edicao:ano}/receitas', [ReceitasController::class, 'store']);
-            Route::get('{edicao:ano}/lista-de-espera', [ReceitasController::class, 'listaDeEspera']);
+        Route::get('feedbacks/{edicao:ano}', [FeedbacksController::class, 'index'])->middleware('can:feedbacks.ver');
 
-            Route::patch('receitas/{receita}', [ReceitasController::class, 'update']);
-            Route::delete('receitas/{receita}', [ReceitasController::class, 'destroy']);
-            Route::post('receitas/{receita}/anexo', [ReceitasController::class, 'anexar']);
-            Route::get('receitas/{receita}/anexo', [ReceitasController::class, 'baixarAnexo']);
-            Route::delete('receitas/{receita}/anexo', [ReceitasController::class, 'removerAnexo']);
+        Route::prefix('orcamento')->group(function (): void {
+            Route::middleware('can:receitas.ver')->group(function (): void {
+                Route::get('{edicao:ano}/receitas', [ReceitasController::class, 'index']);
+                Route::get('{edicao:ano}/lista-de-espera', [ReceitasController::class, 'listaDeEspera']);
+                Route::get('receitas/{receita}/anexo', [ReceitasController::class, 'baixarAnexo']);
+            });
+
+            Route::middleware('can:receitas.gerir')->group(function (): void {
+                Route::post('{edicao:ano}/receitas', [ReceitasController::class, 'store']);
+                Route::patch('receitas/{receita}', [ReceitasController::class, 'update']);
+                Route::delete('receitas/{receita}', [ReceitasController::class, 'destroy']);
+                Route::post('receitas/{receita}/anexo', [ReceitasController::class, 'anexar']);
+                Route::delete('receitas/{receita}/anexo', [ReceitasController::class, 'removerAnexo']);
+            });
+
+            Route::get('{edicao:ano}/resumo', [ResumoOrcamentoController::class, 'show'])->middleware('can:orcamento.ver');
+
+            Route::middleware('can:despesas.ver')->group(function (): void {
+                Route::get('{edicao:ano}/despesas', [DespesasController::class, 'index']);
+                Route::get('despesas/{despesa}/anexo', [DespesasController::class, 'baixarAnexo']);
+            });
+
+            Route::middleware('can:despesas.gerir')->group(function (): void {
+                Route::post('{edicao:ano}/despesas', [DespesasController::class, 'store']);
+                Route::post('{edicao:ano}/despesas/lote', [DespesasController::class, 'lote']);
+                Route::patch('despesas/{despesa}', [DespesasController::class, 'update']);
+                Route::delete('despesas/{despesa}', [DespesasController::class, 'destroy']);
+                Route::post('despesas/{despesa}/anexo', [DespesasController::class, 'anexar']);
+                Route::delete('despesas/{despesa}/anexo', [DespesasController::class, 'removerAnexo']);
+            });
         });
 
-        Route::middleware('can:painel-orcamento')->prefix('orcamento')->group(function (): void {
-            Route::get('{edicao:ano}/resumo', [ResumoOrcamentoController::class, 'show']);
-
-            Route::get('{edicao:ano}/despesas', [DespesasController::class, 'index']);
-            Route::post('{edicao:ano}/despesas', [DespesasController::class, 'store']);
-            Route::post('{edicao:ano}/despesas/lote', [DespesasController::class, 'lote']);
-
-            Route::patch('despesas/{despesa}', [DespesasController::class, 'update']);
-            Route::delete('despesas/{despesa}', [DespesasController::class, 'destroy']);
-            Route::post('despesas/{despesa}/anexo', [DespesasController::class, 'anexar']);
-            Route::get('despesas/{despesa}/anexo', [DespesasController::class, 'baixarAnexo']);
-            Route::delete('despesas/{despesa}/anexo', [DespesasController::class, 'removerAnexo']);
-        });
-
-        Route::middleware('can:painel-palestrantes')->group(function (): void {
+        Route::middleware('can:palestrantes.ver')->group(function (): void {
             // Antes de `palestrantes/{edicao:ano}`, que casaria "responsaveis" como ano.
             Route::get('palestrantes/responsaveis', [PalestrantesController::class, 'responsaveis']);
             Route::get('palestrantes/{edicao:ano}', [PalestrantesController::class, 'index']);
-            Route::post('palestrantes/{edicao:ano}', [PalestrantesController::class, 'store']);
             Route::get('palestrantes/{edicao:ano}/lista-de-espera', [PalestrantesController::class, 'listaDeEspera']);
+        });
+
+        Route::middleware('can:palestrantes.gerir')->group(function (): void {
+            Route::post('palestrantes/{edicao:ano}', [PalestrantesController::class, 'store']);
             Route::patch('palestrantes/{palestrante}', [PalestrantesController::class, 'update']);
             Route::delete('palestrantes/{palestrante}', [PalestrantesController::class, 'destroy']);
             Route::post('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'anexarFoto']);
             Route::delete('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'removerFoto']);
         });
 
-        // Backlog do evento: só admin e curadoria.
-        Route::middleware('can:painel-palestrantes')->prefix('ideias')->group(function (): void {
-            Route::get('detalhe/{ideia}', [IdeiasController::class, 'show']);
-            Route::get('{edicao:ano}', [IdeiasController::class, 'index']);
-            Route::post('{edicao:ano}', [IdeiasController::class, 'store']);
-            Route::patch('{ideia}', [IdeiasController::class, 'update']);
-            Route::delete('{ideia}', [IdeiasController::class, 'destroy']);
-            Route::post('{ideia}/voto', [IdeiasController::class, 'votar']);
+        Route::prefix('ideias')->group(function (): void {
+            Route::middleware('can:ideias.ver')->group(function (): void {
+                Route::get('detalhe/{ideia}', [IdeiasController::class, 'show']);
+                Route::get('{edicao:ano}', [IdeiasController::class, 'index']);
+                Route::get('{ideia}/comentarios', [IdeiaComentariosController::class, 'index']);
+            });
 
-            Route::get('{ideia}/comentarios', [IdeiaComentariosController::class, 'index']);
-            Route::post('{ideia}/comentarios', [IdeiaComentariosController::class, 'store']);
-            Route::patch('comentarios/{comentario}', [IdeiaComentariosController::class, 'update']);
-            Route::delete('comentarios/{comentario}', [IdeiaComentariosController::class, 'destroy']);
+            Route::middleware('can:ideias.gerir')->group(function (): void {
+                Route::post('{edicao:ano}', [IdeiasController::class, 'store']);
+                Route::patch('{ideia}', [IdeiasController::class, 'update']);
+                Route::delete('{ideia}', [IdeiasController::class, 'destroy']);
+                Route::post('{ideia}/voto', [IdeiasController::class, 'votar']);
+
+                Route::post('{ideia}/comentarios', [IdeiaComentariosController::class, 'store']);
+                Route::patch('comentarios/{comentario}', [IdeiaComentariosController::class, 'update']);
+                Route::delete('comentarios/{comentario}', [IdeiaComentariosController::class, 'destroy']);
+            });
         });
 
-        Route::middleware('can:painel-palestrantes')->prefix('cronograma')->group(function (): void {
-            Route::get('{edicao:ano}', [CronogramaController::class, 'index']);
-            Route::post('{edicao:ano}', [CronogramaController::class, 'store']);
-            Route::post('{edicao:ano}/gerar', [CronogramaController::class, 'gerar']);
-            Route::get('{edicao:ano}/link', [CronogramaController::class, 'link']);
-            Route::post('{edicao:ano}/link', [CronogramaController::class, 'novoLink']);
-            Route::delete('{edicao:ano}/link', [CronogramaController::class, 'desligarLink']);
-            Route::patch('slots/{slot}', [CronogramaController::class, 'update']);
-            Route::delete('slots/{slot}', [CronogramaController::class, 'destroy']);
+        Route::prefix('cronograma')->group(function (): void {
+            Route::middleware('can:cronograma.ver')->group(function (): void {
+                Route::get('{edicao:ano}', [CronogramaController::class, 'index']);
+                Route::get('{edicao:ano}/link', [CronogramaController::class, 'link']);
+            });
+
+            Route::middleware('can:cronograma.gerir')->group(function (): void {
+                Route::post('{edicao:ano}', [CronogramaController::class, 'store']);
+                Route::post('{edicao:ano}/gerar', [CronogramaController::class, 'gerar']);
+                Route::post('{edicao:ano}/link', [CronogramaController::class, 'novoLink']);
+                Route::delete('{edicao:ano}/link', [CronogramaController::class, 'desligarLink']);
+                Route::patch('slots/{slot}', [CronogramaController::class, 'update']);
+                Route::delete('slots/{slot}', [CronogramaController::class, 'destroy']);
+            });
         });
 
-        Route::middleware('can:painel-pessoas')->group(function (): void {
+        Route::middleware('can:pessoas.ver')->group(function (): void {
             Route::get('pessoas', [PessoasController::class, 'index']);
             Route::get('pessoas/{pessoa}', [PessoasController::class, 'show']);
+        });
+
+        Route::middleware('can:pessoas.gerir')->group(function (): void {
             Route::patch('pessoas/{pessoa}', [PessoasController::class, 'update']);
             Route::post('pessoas/{pessoa}/foto', [PessoasController::class, 'anexarFoto']);
             Route::delete('pessoas/{pessoa}/foto', [PessoasController::class, 'removerFoto']);
         });
 
-        Route::middleware('can:painel-admin')->group(function (): void {
-            Route::get('emails', [EmailsController::class, 'index']);
+        Route::get('emails', [EmailsController::class, 'index'])->middleware('can:emails.ver');
 
-            Route::get('lgpd', [LgpdController::class, 'show']);
-            Route::delete('lgpd', [LgpdController::class, 'destroy']);
+        Route::get('lgpd', [LgpdController::class, 'show'])->middleware('can:lgpd.ver');
+        Route::delete('lgpd', [LgpdController::class, 'destroy'])->middleware('can:lgpd.gerir');
+        Route::get('auditorias', [AuditoriasController::class, 'index'])->middleware('can:lgpd.ver');
 
-            Route::get('auditorias', [AuditoriasController::class, 'index']);
+        Route::get('participantes/{edicao:ano}', [ParticipantesController::class, 'index'])->middleware('can:participantes.ver');
 
-            Route::get('participantes/{edicao:ano}', [ParticipantesController::class, 'index']);
+        Route::get('certificados/{edicao:ano}', [CertificadosController::class, 'index'])->middleware('can:certificados.ver');
 
-            Route::get('certificados/{edicao:ano}', [CertificadosController::class, 'index']);
+        Route::middleware('can:certificados.gerir')->group(function (): void {
             Route::post('certificados/{edicao:ano}', [CertificadosController::class, 'store']);
             Route::post('certificados/{edicao:ano}/preparar', [CertificadosController::class, 'preparar']);
             Route::get('certificados/{edicao:ano}/previa', [CertificadosController::class, 'previa']);
@@ -180,6 +204,21 @@ Route::prefix('painel')->group(function (): void {
             Route::post('certificados/{certificado}/revogar', [CertificadosController::class, 'revogar']);
             Route::patch('certificados/{certificado}', [CertificadosController::class, 'update']);
             Route::delete('certificados/{certificado}', [CertificadosController::class, 'destroy']);
+        });
+
+        // Perfis, permissões e usuários: só o perfil admin, sem permissão delegável.
+        Route::middleware('can:painel-admin')->group(function (): void {
+            Route::get('permissoes', [PermissoesController::class, 'index']);
+
+            Route::get('perfis', [PerfisController::class, 'index']);
+            Route::post('perfis', [PerfisController::class, 'store']);
+            Route::put('perfis/{perfil}', [PerfisController::class, 'update']);
+            Route::delete('perfis/{perfil}', [PerfisController::class, 'destroy']);
+
+            Route::get('usuarios', [UsuariosController::class, 'index']);
+            Route::post('usuarios', [UsuariosController::class, 'store']);
+            Route::put('usuarios/{usuario}', [UsuariosController::class, 'update']);
+            Route::delete('usuarios/{usuario}', [UsuariosController::class, 'destroy']);
         });
     });
 });

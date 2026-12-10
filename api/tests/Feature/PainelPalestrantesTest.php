@@ -41,7 +41,7 @@ function imagemFalsa(string $nome): UploadedFile
 }
 
 test('quem vê o funil de palestrantes', function (string $papel, int $status) {
-    $this->actingAs(User::factory()->papel($papel)->create());
+    $this->actingAs(User::factory()->perfil($papel)->create());
 
     $this->getJson('/api/painel/palestrantes/2027')->assertStatus($status);
     $this->getJson('/api/painel/palestrantes/2027/lista-de-espera')->assertStatus($status);
@@ -54,7 +54,7 @@ test('quem vê o funil de palestrantes', function (string $papel, int $status) {
 ]);
 
 test('cria com padrões, normaliza o e-mail e audita', function () {
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->postJson('/api/painel/palestrantes/2027', [
             'nome'           => 'Ana Lima',
             'email'          => 'ANA@Ex.com',
@@ -114,7 +114,7 @@ test('mover de etapa manda só o status; sair guarda o motivo e voltar limpa', f
 test('edição encerrada é só leitura, menos para o admin', function () {
     $p = palestrante([], 2026);
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->patchJson("/api/painel/palestrantes/{$p->id}", ['status' => 'palestrou'])->assertForbidden();
 
     $this->actingAs(User::factory()->create())
@@ -182,7 +182,7 @@ describe('foto', function () {
         Storage::fake('public');
         $p = palestrante();
 
-        $resposta = $this->actingAs(User::factory()->papel('curadoria')->create())
+        $resposta = $this->actingAs(User::factory()->perfil('curadoria')->create())
             ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa('ana.jpg')], ['Accept' => 'application/json'])
             ->assertOk();
 
@@ -236,10 +236,10 @@ describe('foto', function () {
         $passada = palestrante(['email' => 'b@ex.com'], 2026);
         $envio   = fn (int $id) => $this->post("/api/painel/palestrantes/{$id}/foto", ['arquivo' => imagemFalsa('a.jpg')], ['Accept' => 'application/json']);
 
-        $this->actingAs(User::factory()->papel('comercial')->create());
+        $this->actingAs(User::factory()->perfil('comercial')->create());
         $envio($p->id)->assertForbidden();
 
-        $this->actingAs(User::factory()->papel('curadoria')->create());
+        $this->actingAs(User::factory()->perfil('curadoria')->create());
         $envio($passada->id)->assertForbidden();
     });
 
@@ -271,9 +271,9 @@ describe('foto', function () {
 
 describe('responsável', function () {
     test('só admin e curadoria aparecem como opção, em ordem de nome', function () {
-        User::factory()->papel('curadoria')->create(['name' => 'Bia']);
-        User::factory()->papel('comercial')->create(['name' => 'Caio']);
-        User::factory()->papel('financeiro')->create(['name' => 'Dani']);
+        User::factory()->perfil('curadoria')->create(['name' => 'Bia']);
+        User::factory()->perfil('comercial')->create(['name' => 'Caio']);
+        User::factory()->perfil('financeiro')->create(['name' => 'Dani']);
         $ana = User::factory()->create(['name' => 'Ana']);
 
         $resposta = $this->actingAs($ana)->getJson('/api/painel/palestrantes/responsaveis')->assertOk();
@@ -282,7 +282,7 @@ describe('responsável', function () {
     });
 
     test('quem cadastra fica como responsável, a menos que escolha outro ou ninguém', function () {
-        $ana = User::factory()->papel('curadoria')->create();
+        $ana = User::factory()->perfil('curadoria')->create();
         $bia = User::factory()->create();
         $this->actingAs($ana);
 
@@ -298,7 +298,7 @@ describe('responsável', function () {
 
     test('troca e limpa o responsável; comercial e usuário inexistente não passam', function () {
         $p   = palestrante();
-        $bia = User::factory()->papel('curadoria')->create();
+        $bia = User::factory()->perfil('curadoria')->create();
         $this->actingAs(User::factory()->create());
 
         $this->patchJson("/api/painel/palestrantes/{$p->id}", ['responsavel_id' => $bia->id])
@@ -307,7 +307,7 @@ describe('responsável', function () {
         $this->patchJson("/api/painel/palestrantes/{$p->id}", ['responsavel_id' => null])
             ->assertOk()->assertJsonPath('data.responsavel_id', null);
 
-        $comercial = User::factory()->papel('comercial')->create();
+        $comercial = User::factory()->perfil('comercial')->create();
         foreach ([$comercial->id, 99999] as $invalido) {
             $this->patchJson("/api/painel/palestrantes/{$p->id}", ['responsavel_id' => $invalido])
                 ->assertUnprocessable()->assertJsonValidationErrors('responsavel_id');
@@ -315,7 +315,7 @@ describe('responsável', function () {
     });
 
     test('apagar o usuário deixa a ficha, sem responsável', function () {
-        $bia = User::factory()->papel('curadoria')->create();
+        $bia = User::factory()->perfil('curadoria')->create();
         $p   = palestrante(['responsavel_id' => $bia->id]);
 
         $bia->delete();
@@ -325,7 +325,7 @@ describe('responsável', function () {
 });
 
 test('cadastrar vincula a pessoa e grava o perfil nela', function () {
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->postJson('/api/painel/palestrantes/2027', [
             'nome' => 'Ana Lima', 'email' => 'ANA@ex.com', 'cidade' => 'Teresina', 'uf' => 'PI',
         ])->assertCreated()
@@ -342,7 +342,7 @@ test('o formulário edita a pessoa, não a ficha, e a mudança é auditada', fun
     $pessoa = Pessoa::factory()->chamada('Ana Lima')->create(['email' => 'ana@ex.com']);
     $p      = palestrante(['pessoa_id' => $pessoa->id, 'cidade' => 'Antiga']);
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->patchJson("/api/painel/palestrantes/{$p->id}", ['cidade' => 'Parnaíba', 'nome' => 'Ana Lima Souza', 'cache_centavos' => 5000])
         ->assertOk()
         ->assertJsonPath('data.cidade', 'Parnaíba')
@@ -360,7 +360,7 @@ test('erro de validação do perfil volta por campo', function () {
     $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
     $p      = palestrante(['pessoa_id' => $pessoa->id]);
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->patchJson("/api/painel/palestrantes/{$p->id}", ['uf' => 'XX', 'linkedin' => 'nao-e-url'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['uf', 'linkedin']);
@@ -369,7 +369,7 @@ test('erro de validação do perfil volta por campo', function () {
 test('mudar de etapa registra a etapa para a linha do tempo da pessoa', function () {
     $p = palestrante();
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->patchJson("/api/painel/palestrantes/{$p->id}", ['status' => 'convidado'])->assertOk();
 
     expect(Auditoria::query()->where('acao', 'palestrante.etapa')->sole()->alvo)->toBe("#{$p->id} convidado");
@@ -380,7 +380,7 @@ test('a foto vai para a pessoa e sobrevive à exclusão da ficha', function () {
     $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
     $p      = palestrante(['pessoa_id' => $pessoa->id]);
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->post("/api/painel/palestrantes/{$p->id}/foto", ['arquivo' => imagemFalsa('a.png')], ['Accept' => 'application/json'])
         ->assertOk();
 
@@ -397,9 +397,9 @@ test('quem só vê o próprio tipo e edição encerrada continuam travados no pe
     $pessoa = Pessoa::factory()->create(['email' => 'ana@ex.com']);
     $p      = palestrante(['pessoa_id' => $pessoa->id], 2026);
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->patchJson("/api/painel/palestrantes/{$p->id}", ['cidade' => 'X'])->assertForbidden();
-    $this->actingAs(User::factory()->papel('comercial')->create())
+    $this->actingAs(User::factory()->perfil('comercial')->create())
         ->patchJson("/api/painel/palestrantes/{$p->id}", ['cidade' => 'X'])->assertForbidden();
 
     expect($pessoa->fresh()?->cidade)->toBeNull();

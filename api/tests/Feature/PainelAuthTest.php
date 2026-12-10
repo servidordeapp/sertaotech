@@ -12,12 +12,13 @@ uses(RefreshDatabase::class);
 // cookie. Mandar o mesmo que o navegador manda é o que torna o teste honesto.
 beforeEach(fn () => test()->withHeader('Origin', 'http://localhost:5173'));
 
-test('login devolve o papel e os tipos que o usuário enxerga', function () {
-    User::factory()->papel('comercial')->create(['email' => 'joana@ex.com']);
+test('login devolve o perfil, as permissões e os tipos que o usuário enxerga', function () {
+    User::factory()->perfil('comercial')->create(['email' => 'joana@ex.com']);
 
     $this->postJson('/api/painel/login', ['email' => 'joana@ex.com', 'password' => 'password'])
         ->assertOk()
-        ->assertJson(['papel' => 'comercial', 'tipos_visiveis' => ['patrocinador']]);
+        ->assertJson(['perfil' => 'comercial', 'admin' => false, 'tipos_visiveis' => ['patrocinador']])
+        ->assertJsonFragment(['permissoes' => ['feedbacks.ver', 'inscricoes.tipo.patrocinador', 'inscricoes.ver', 'metricas.ver', 'pessoas.gerir', 'pessoas.ver', 'receitas.gerir', 'receitas.ver']]);
 });
 
 test('senha errada não entra e não diz se o e-mail existe', function () {
@@ -41,8 +42,8 @@ test('sem sessão as rotas do painel respondem 401', function () {
     $this->get('/api/painel/inscricoes/export')->assertUnauthorized();
 });
 
-test('papel desconhecido não enxerga inscrição nenhuma', function () {
-    $usuario = User::factory()->papel('')->create();
+test('usuário sem perfil não enxerga inscrição nenhuma', function () {
+    $usuario = User::factory()->perfil('')->create();
 
     expect($usuario->tiposVisiveis())->toBe([]);
 });

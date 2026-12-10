@@ -12,6 +12,7 @@ use App\Models\Palestrante;
 use App\Models\Pessoa;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -29,11 +30,11 @@ class PalestrantesController extends Controller
         return PalestranteResource::collection($edicao->palestrantes()->with('pessoa')->orderBy('nome')->get());
     }
 
-    /** Quem pode ser responsável por uma ficha: os papéis que enxergam o funil. */
+    /** Quem pode ser responsável por uma ficha: quem gerencia o funil. */
     public function responsaveis(): JsonResponse
     {
         $usuarios = User::query()
-            ->whereIn('papel', Palestrante::PAPEIS_DO_FUNIL)
+            ->comPermissao('palestrantes.gerir')
             ->orderBy('name')
             ->get(['id', 'name'])
             ->map(fn (User $usuario): array => ['id' => $usuario->id, 'nome' => $usuario->name]);
@@ -227,7 +228,7 @@ class PalestrantesController extends Controller
             'formato'               => ['sometimes', 'nullable', Rule::in(Palestrante::FORMATOS)],
             'titulo_proposta'       => ['sometimes', 'nullable', 'string', 'max:200'],
             'resumo'                => ['sometimes', 'nullable', 'string', 'max:2000'],
-            'responsavel_id'        => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereIn('papel', Palestrante::PAPEIS_DO_FUNIL)],
+            'responsavel_id'        => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where(fn (Builder $consulta) => $consulta->whereIn('id', User::query()->comPermissao('palestrantes.gerir')->select('users.id')->toBase()))],
             'status'                => ['sometimes', Rule::in([...Palestrante::ETAPAS, ...Palestrante::SAIDAS])],
             'motivo_saida'          => ['sometimes', 'nullable', 'string', 'max:255'],
             'proximo_contato'       => ['sometimes', 'nullable', 'date_format:Y-m-d'],

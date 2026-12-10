@@ -41,7 +41,7 @@ test('o papel recorta número e distribuição, e só o admin vê volume de e-ma
     WaitlistEntry::factory()->count(2)->create();
     WaitlistEntry::factory()->patrocinador()->create();
 
-    $resposta = $this->actingAs(User::factory()->papel('comercial')->create())
+    $resposta = $this->actingAs(User::factory()->perfil('comercial')->create())
         ->getJson('/api/painel/metricas')->assertOk();
 
     expect($resposta->json('total'))->toBe(1)

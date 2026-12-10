@@ -28,7 +28,7 @@ function edicao(int $ano = 2027): Edicao
 
 function usuario(string $papel = 'admin'): User
 {
-    return User::factory()->papel($papel)->create();
+    return User::factory()->perfil($papel)->create();
 }
 
 /** @param array<string, mixed> $campos */

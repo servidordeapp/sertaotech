@@ -26,7 +26,7 @@ function pessoaDe(string $tipo, string $nome = 'Ana Lima'): Pessoa
 test('financeiro não alcança nada de pessoa', function () {
     $pessoa = pessoaDe('patrocinador');
 
-    $this->actingAs(User::factory()->papel('financeiro')->create());
+    $this->actingAs(User::factory()->perfil('financeiro')->create());
 
     $this->patchJson("/api/painel/pessoas/{$pessoa->id}", ['cidade' => 'X'])->assertForbidden();
     $this->postJson("/api/painel/pessoas/{$pessoa->id}/foto")->assertForbidden();
@@ -36,7 +36,7 @@ test('financeiro não alcança nada de pessoa', function () {
 test('o perfil é editado pela pessoa e a mudança fica auditada', function () {
     $pessoa = pessoaDe('patrocinador');
 
-    $this->actingAs(User::factory()->papel('comercial')->create())
+    $this->actingAs(User::factory()->perfil('comercial')->create())
         ->patchJson("/api/painel/pessoas/{$pessoa->id}", ['cidade' => 'Parnaíba', 'cargo' => 'Diretora', 'nome' => 'Ana Lima Souza'])
         ->assertOk()
         ->assertJsonPath('data.cidade', 'Parnaíba');
@@ -50,7 +50,7 @@ test('o perfil é editado pela pessoa e a mudança fica auditada', function () {
 test('erro de validação do perfil volta por campo', function () {
     $pessoa = pessoaDe('patrocinador');
 
-    $this->actingAs(User::factory()->papel('comercial')->create())
+    $this->actingAs(User::factory()->perfil('comercial')->create())
         ->patchJson("/api/painel/pessoas/{$pessoa->id}", ['uf' => 'XX', 'linkedin' => 'nao-e-url', 'nome' => ''])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['uf', 'linkedin', 'nome']);
@@ -59,10 +59,10 @@ test('erro de validação do perfil volta por campo', function () {
 test('quem não vê o tipo da pessoa recebe 404, e o admin alcança qualquer uma', function () {
     $palestrante = pessoaDe('palestrante');
 
-    $this->actingAs(User::factory()->papel('comercial')->create())
+    $this->actingAs(User::factory()->perfil('comercial')->create())
         ->patchJson("/api/painel/pessoas/{$palestrante->id}", ['cidade' => 'X'])->assertNotFound();
 
-    $this->actingAs(User::factory()->papel('curadoria')->create())
+    $this->actingAs(User::factory()->perfil('curadoria')->create())
         ->patchJson("/api/painel/pessoas/{$palestrante->id}", ['cidade' => 'Y'])->assertOk();
 
     $this->actingAs(User::factory()->create())
@@ -135,7 +135,7 @@ function pessoaCompleta(): Pessoa
 test('financeiro não lista nem abre ficha', function () {
     $pessoa = pessoaCompleta();
 
-    $this->actingAs(User::factory()->papel('financeiro')->create());
+    $this->actingAs(User::factory()->perfil('financeiro')->create());
 
     $this->getJson('/api/painel/pessoas')->assertForbidden();
     $this->getJson("/api/painel/pessoas/{$pessoa->id}")->assertForbidden();
@@ -172,7 +172,7 @@ test('uma edição aparece uma vez, mesmo com mais de um papel nela', function (
 test('curadoria só vê palestrante, e comercial só patrocinador, na ficha e na linha do tempo', function () {
     $pessoa = pessoaCompleta();
 
-    $curadoria = $this->actingAs(User::factory()->papel('curadoria')->create())->getJson("/api/painel/pessoas/{$pessoa->id}")->assertOk();
+    $curadoria = $this->actingAs(User::factory()->perfil('curadoria')->create())->getJson("/api/painel/pessoas/{$pessoa->id}")->assertOk();
     $ficha     = json_encode($curadoria->json());
 
     expect(collect($curadoria->json('participacoes'))->pluck('papeis')->flatten(1)->pluck('tipo')->unique()->all())->toBe(['palestrante'])
@@ -183,7 +183,7 @@ test('curadoria só vê palestrante, e comercial só patrocinador, na ficha e na
         ->and($ficha)->not->toContain('99900')->not->toContain('emails')
         ->and($curadoria->json('sem_pessoa'))->toBeNull();
 
-    $comercial = $this->actingAs(User::factory()->papel('comercial')->create())->getJson("/api/painel/pessoas/{$pessoa->id}")->assertOk();
+    $comercial = $this->actingAs(User::factory()->perfil('comercial')->create())->getJson("/api/painel/pessoas/{$pessoa->id}")->assertOk();
 
     expect($comercial->json('participacoes'))->toBe([])
         ->and(collect($comercial->json('linha_do_tempo'))->pluck('tipo')->all())->toBe(['inscricao'])
@@ -194,7 +194,7 @@ test('e-mails enviados na linha do tempo são só do admin', function () {
     $pessoa = pessoaCompleta();
 
     $tipos = fn (string $papel): array => collect(
-        $this->actingAs(User::factory()->papel($papel)->create())->getJson("/api/painel/pessoas/{$pessoa->id}")->json('linha_do_tempo'),
+        $this->actingAs(User::factory()->perfil($papel)->create())->getJson("/api/painel/pessoas/{$pessoa->id}")->json('linha_do_tempo'),
     )->pluck('tipo')->all();
 
     expect($tipos('admin'))->toContain('email')
@@ -207,7 +207,7 @@ test('a ficha de quem o papel não alcança é 404', function () {
     $so     = Pessoa::factory()->create();
     WaitlistEntry::factory()->state(['tipo' => 'palestrante', 'pessoa_id' => $so->id])->create();
 
-    $this->actingAs(User::factory()->papel('comercial')->create())->getJson("/api/painel/pessoas/{$so->id}")->assertNotFound();
+    $this->actingAs(User::factory()->perfil('comercial')->create())->getJson("/api/painel/pessoas/{$so->id}")->assertNotFound();
     $this->getJson("/api/painel/pessoas/{$pessoa->id}")->assertOk();
 });
 
@@ -219,7 +219,7 @@ test('a busca acha por nome, e-mail ou empresa, respeita o papel e esconde anoni
     WaitlistEntry::factory()->state(['pessoa_id' => $anonima->id])->create();
 
     $achados = fn (string $papel, string $busca): array => collect(
-        $this->actingAs(User::factory()->papel($papel)->create())->getJson('/api/painel/pessoas?busca='.urlencode($busca))->assertOk()->json('data'),
+        $this->actingAs(User::factory()->perfil($papel)->create())->getJson('/api/painel/pessoas?busca='.urlencode($busca))->assertOk()->json('data'),
     )->pluck('id')->all();
 
     expect($achados('admin', 'ana'))->toBe([$ana->id])
@@ -234,7 +234,7 @@ test('a busca acha por nome, e-mail ou empresa, respeita o papel e esconde anoni
 test('a busca mostra só os papéis que o usuário já vê', function () {
     pessoaCompleta();
 
-    $linha = fn (string $papel): array => $this->actingAs(User::factory()->papel($papel)->create())->getJson('/api/painel/pessoas')->json('data.0.papeis');
+    $linha = fn (string $papel): array => $this->actingAs(User::factory()->perfil($papel)->create())->getJson('/api/painel/pessoas')->json('data.0.papeis');
 
     expect($linha('admin'))->toEqualCanonicalizing(['palestrante', 'patrocinador', 'participante'])
         ->and($linha('curadoria'))->toBe(['palestrante'])

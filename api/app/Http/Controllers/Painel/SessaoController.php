@@ -58,7 +58,9 @@ class SessaoController extends Controller
             'id'             => $usuario->id,
             'nome'           => $usuario->name,
             'email'          => $usuario->email,
-            'papel'          => $usuario->papel,
+            'perfil'         => $usuario->perfilPrincipal(),
+            'admin'          => $usuario->ehAdmin(),
+            'permissoes'     => $usuario->permissoes(),
             'tipos_visiveis' => $usuario->tiposVisiveis(),
             'foto_url'       => $usuario->fotoUrl(),
         ]);
