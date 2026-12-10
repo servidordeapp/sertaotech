@@ -13,6 +13,7 @@ use App\Http\Controllers\Painel\DespesasController;
 use App\Http\Controllers\Painel\EdicoesController;
 use App\Http\Controllers\Painel\EmailsController;
 use App\Http\Controllers\Painel\FeedbacksController;
+use App\Http\Controllers\Painel\IdeiasController;
 use App\Http\Controllers\Painel\InscricoesController;
 use App\Http\Controllers\Painel\LgpdController;
 use App\Http\Controllers\Painel\MetricasController;
@@ -115,6 +116,15 @@ Route::prefix('painel')->group(function (): void {
             Route::delete('palestrantes/{palestrante}', [PalestrantesController::class, 'destroy']);
             Route::post('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'anexarFoto']);
             Route::delete('palestrantes/{palestrante}/foto', [PalestrantesController::class, 'removerFoto']);
+        });
+
+        // Backlog do evento: todo papel logado enxerga e contribui.
+        Route::prefix('ideias')->group(function (): void {
+            Route::get('{edicao:ano}', [IdeiasController::class, 'index']);
+            Route::post('{edicao:ano}', [IdeiasController::class, 'store']);
+            Route::patch('{ideia}', [IdeiasController::class, 'update']);
+            Route::delete('{ideia}', [IdeiasController::class, 'destroy']);
+            Route::post('{ideia}/voto', [IdeiasController::class, 'votar']);
         });
 
         Route::middleware('can:painel-palestrantes')->prefix('cronograma')->group(function (): void {

@@ -48,6 +48,12 @@ class Edicao extends Model
         return $this->hasMany(Slot::class);
     }
 
+    /** @return HasMany<Ideia, $this> */
+    public function ideias(): HasMany
+    {
+        return $this->hasMany(Ideia::class);
+    }
+
     /** A atual é a de maior ano; edição nova entra por migration, quando o ciclo virar. */
     public function ehAtual(): bool
     {

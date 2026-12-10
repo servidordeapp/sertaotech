@@ -59,6 +59,7 @@ class SessaoController extends Controller
         $usuario = $request->user();
 
         return [
+            'id'             => $usuario->id,
             'nome'           => $usuario->name,
             'email'          => $usuario->email,
             'papel'          => $usuario->papel,

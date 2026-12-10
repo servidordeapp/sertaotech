@@ -4,6 +4,7 @@ import Login from './views/Login.vue';
 import Apresentacoes from './views/Apresentacoes.vue';
 import Cronograma from './views/Cronograma.vue';
 import Certificados from './views/Certificados.vue';
+import Ideias from './views/Ideias.vue';
 import Inscricoes from './views/Inscricoes.vue';
 import Emails from './views/Emails.vue';
 import Feedbacks from './views/Feedbacks.vue';
@@ -54,6 +55,7 @@ export const router = createRouter({
       component: Cronograma,
       meta: { papeis: ['admin', 'curadoria'], porEdicao: true },
     },
+    { path: '/ideias', name: 'ideias', component: Ideias, meta: { porEdicao: true } },
     { path: '/metricas', name: 'metricas', component: Metricas, meta: { papeis: COM_INSCRICOES } },
     {
       path: '/feedback',
