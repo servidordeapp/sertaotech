@@ -4,6 +4,7 @@ import Login from './views/Login.vue';
 import Apresentacoes from './views/Apresentacoes.vue';
 import Cronograma from './views/Cronograma.vue';
 import Certificados from './views/Certificados.vue';
+import Ideia from './views/Ideia.vue';
 import Ideias from './views/Ideias.vue';
 import Inscricoes from './views/Inscricoes.vue';
 import Emails from './views/Emails.vue';
@@ -56,6 +57,9 @@ export const router = createRouter({
       meta: { papeis: ['admin', 'curadoria'], porEdicao: true },
     },
     { path: '/ideias', name: 'ideias', component: Ideias, meta: { papeis: ['admin', 'curadoria'], porEdicao: true } },
+    // A nova ideia nasce na edição em foco; a que já existe traz a edição dela.
+    { path: '/ideias/nova', name: 'ideia-nova', component: Ideia, meta: { papeis: ['admin', 'curadoria'], porEdicao: true } },
+    { path: '/ideias/:id(\\d+)', name: 'ideia', component: Ideia, meta: { papeis: ['admin', 'curadoria'] } },
     { path: '/metricas', name: 'metricas', component: Metricas, meta: { papeis: COM_INSCRICOES } },
     {
       path: '/feedback',

@@ -11,8 +11,6 @@ const props = defineProps({
   admin: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['mudou']);
-
 const toast = useToast();
 const comentarios = ref(null);
 const erro = ref('');
@@ -37,7 +35,6 @@ async function tenta(acao, falha) {
   try {
     await acao();
     await carrega();
-    emit('mudou');
   } catch (e) {
     toast.add({ severity: 'error', summary: falha, detail: e.erros?.corpo?.[0] ?? e.message, life: 5000 });
   } finally {

@@ -121,6 +121,7 @@ Route::prefix('painel')->group(function (): void {
 
         // Backlog do evento: só admin e curadoria.
         Route::middleware('can:painel-palestrantes')->prefix('ideias')->group(function (): void {
+            Route::get('detalhe/{ideia}', [IdeiasController::class, 'show']);
             Route::get('{edicao:ano}', [IdeiasController::class, 'index']);
             Route::post('{edicao:ano}', [IdeiasController::class, 'store']);
             Route::patch('{ideia}', [IdeiasController::class, 'update']);

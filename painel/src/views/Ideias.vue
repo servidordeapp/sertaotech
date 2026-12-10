@@ -1,12 +1,12 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Select from 'primevue/select';
 import { useToast } from 'primevue/usetoast';
 import Estado from '../components/Estado.vue';
 import Pagina from '../components/Pagina.vue';
-import FormIdeia from '../components/ideias/FormIdeia.vue';
 import { api } from '../api.js';
 import { auth } from '../auth.js';
 import { carregaEdicoes, falhaDasEdicoes, useEdicao } from '../edicao.js';
@@ -14,6 +14,7 @@ import { CATEGORIAS, PRIORIDADES, porRelevancia, progresso, STATUS, TIPOS } from
 import { brl, dia } from '../orcamento.js';
 import { rotulo } from '../palestrantes.js';
 
+const route = useRoute();
 const edicao = useEdicao();
 const toast = useToast();
 
@@ -23,7 +24,6 @@ const editavel = computed(() => Boolean(edicao.value?.atual) || auth.usuario?.pa
 const ideias = ref(null);
 const responsaveis = ref([]);
 const erro = ref(null);
-const editando = ref(null);
 
 const filtro = ref({ busca: '', tipo: null, categoria: null, responsavel: null, minhas: false });
 
@@ -102,7 +102,6 @@ const limpa = () => { filtro.value = { busca: '', tipo: null, categoria: null, r
 
 watch(ano, () => {
   ideias.value = null;
-  editando.value = null;
   limpa();
   carrega();
 }, { immediate: true });
@@ -115,7 +114,7 @@ watch(ano, () => {
     descricao="Backlog do time: ideias para avaliar e ações para executar, com dono, prazo e referências."
   >
     <template v-if="ideias && editavel" #acoes>
-      <Button label="Nova ideia" icon="pi pi-plus" size="small" @click="editando = {}" />
+      <Button as="router-link" :to="{ name: 'ideia-nova', query: route.query }" label="Nova ideia" icon="pi pi-plus" size="small" />
     </template>
 
     <Estado v-if="falhaDasEdicoes" tipo="erro" :falha="falhaDasEdicoes" @tentar="carregaEdicoes" />
@@ -168,7 +167,7 @@ watch(ano, () => {
             class="cartao"
             :class="{ 'cartao--atrasada': i.atrasada, 'cartao--encerrada': ['concluida', 'descartada'].includes(i.status) }"
           >
-            <button type="button" class="cartao__abre" :disabled="!editavel" @click="editando = i">
+            <router-link :to="{ name: 'ideia', params: { id: i.id }, query: route.query }" class="cartao__abre">
               <strong class="cartao__titulo">{{ i.titulo }}</strong>
               <span class="cartao__meta">
                 {{ rotulo(TIPOS, i.tipo) }} · {{ rotulo(CATEGORIAS, i.categoria) }}
@@ -182,7 +181,7 @@ watch(ano, () => {
                 <span v-if="i.referencias.length"><i class="pi pi-link" /> {{ i.referencias.length }}</span>
                 <span v-if="i.comentarios"><i class="pi pi-comments" /> {{ i.comentarios }}</span>
               </span>
-            </button>
+            </router-link>
 
             <button
               type="button"
@@ -200,7 +199,6 @@ watch(ano, () => {
       </div>
     </template>
 
-    <FormIdeia v-if="editando" :key="editando.id ?? 'nova'" :ano="ano" :item="editando" :responsaveis="responsaveis" @fechar="editando = null" @salvo="carrega" @comentou="carrega" />
   </Pagina>
 </template>
 
@@ -283,11 +281,12 @@ watch(ano, () => {
   border-radius: inherit;
 }
 
-.cartao__abre:enabled {
+.cartao__abre {
+  text-decoration: none;
   cursor: pointer;
 }
 
-.cartao__abre:enabled:hover {
+.cartao__abre:hover {
   background: var(--sand-50);
 }
 

@@ -171,3 +171,27 @@ test('edição encerrada não recebe comentário de curadoria', function () {
         ->postJson("/api/painel/ideias/{$i->id}/comentarios", ['corpo' => 'oi'])
         ->assertForbidden();
 });
+
+test('detalhe da ideia traz o que a página precisa', function () {
+    $i = ideia();
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->getJson("/api/painel/ideias/detalhe/{$i->id}")
+        ->assertOk()
+        ->assertJsonPath('data.titulo', 'Pré-evento em Petrolina')
+        ->assertJsonPath('ano', 2027)
+        ->assertJsonPath('editavel', true)
+        ->assertJsonStructure(['responsaveis']);
+});
+
+test('detalhe de edição encerrada não é editável para curadoria', function () {
+    $i = Edicao::query()->where('ano', 2025)->firstOrFail()->ideias()->create(['titulo' => 'antiga']);
+
+    $this->actingAs(User::factory()->papel('curadoria')->create())
+        ->getJson("/api/painel/ideias/detalhe/{$i->id}")
+        ->assertJsonPath('editavel', false);
+
+    $this->actingAs(User::factory()->papel('comercial')->create())
+        ->getJson("/api/painel/ideias/detalhe/{$i->id}")
+        ->assertForbidden();
+});

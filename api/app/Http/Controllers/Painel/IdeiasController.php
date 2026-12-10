@@ -12,6 +12,7 @@ use App\Models\Ideia;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 /** Backlog de ideias e ações: admin e curadoria, atrás do gate `painel-palestrantes`. */
@@ -21,12 +22,23 @@ class IdeiasController extends Controller
     {
         $ideias = $edicao->ideias()->with('votos:id')->withCount('comentarios')->latest()->latest('id')->get();
 
-        $responsaveis = User::query()->orderBy('name')->get(['id', 'name'])
-            ->map(fn (User $u): array => ['id' => $u->id, 'nome' => $u->name]);
-
         return response()->json([
             'data'         => IdeiaResource::collection($ideias)->resolve(),
-            'responsaveis' => $responsaveis,
+            'responsaveis' => $this->responsaveis(),
+        ]);
+    }
+
+    /** Uma ideia para a página dela: mais o que o formulário precisa (responsáveis, se esta edição aceita edição). */
+    public function show(Request $request, Ideia $ideia): JsonResponse
+    {
+        /** @var User $usuario */
+        $usuario = $request->user();
+
+        return response()->json([
+            'data'         => (new IdeiaResource($ideia->load('votos:id')->loadCount('comentarios')))->resolve(),
+            'ano'          => $ideia->edicao->ano,
+            'editavel'     => $ideia->edicao->editavelPor($usuario),
+            'responsaveis' => $this->responsaveis(),
         ]);
     }
 
@@ -73,6 +85,13 @@ class IdeiasController extends Controller
         $ideia->votos()->toggle($request->user()?->getAuthIdentifier());
 
         return new IdeiaResource($ideia->load('votos:id'));
+    }
+
+    /** @return Collection<int, array{id: int, nome: string}> */
+    private function responsaveis(): Collection
+    {
+        return User::query()->orderBy('name')->get(['id', 'name'])
+            ->map(fn (User $u): array => ['id' => $u->id, 'nome' => $u->name]);
     }
 
     /**
