@@ -51,20 +51,20 @@ class DashboardCuradoriaController extends Controller
 
         $noPalco = (clone $fichas)->whereIn('status', Palestrante::CONFIRMADAS);
 
-        $fila = (clone $fichas)
-            ->with('pessoa')
+        $contatos = (clone $fichas)
             ->whereNotNull('proximo_contato')
             ->whereDate('proximo_contato', '<=', $hoje)
             ->whereNotIn('status', ['palestrou', ...Palestrante::SAIDAS])
-            ->orderBy('proximo_contato')
-            ->limit(self::FILA)
-            ->get();
+            ->orderBy('proximo_contato');
+
+        $fila = (clone $contatos)->with('pessoa')->limit(self::FILA)->get();
 
         return [
             'por_etapa'        => $porEtapa,
             'no_palco'         => (clone $noPalco)->count(),
             'sem_termo'        => (clone $noPalco)->whereNull('termo_imagem_em')->count(),
             'precisa_passagem' => (clone $noPalco)->where('precisa_passagem', true)->count(),
+            'contatos_total'   => $contatos->count(),
             'contatos'         => PalestranteResource::collection($fila)->resolve(),
             'lista_de_espera'  => $this->listaDeEspera($edicao),
         ];

@@ -1,10 +1,272 @@
 <script setup>
+import { computed, ref, watch } from 'vue';
+import Button from 'primevue/button';
+import Dialog from 'primevue/dialog';
+import InputNumber from 'primevue/inputnumber';
+import ProgressBar from 'primevue/progressbar';
+import { useToast } from 'primevue/usetoast';
 import Estado from '../../components/Estado.vue';
 import Pagina from '../../components/Pagina.vue';
+import { api } from '../../api.js';
+import { carregaEdicoes, falhaDasEdicoes, useEdicao } from '../../edicao.js';
+import { dataHora } from '../../formato.js';
+import { brl, centavos, reais } from '../../orcamento.js';
+
+const toast = useToast();
+const edicao = useEdicao();
+const ano = computed(() => edicao.value?.ano ?? null);
+
+const dados = ref(null);
+const erro = ref(null);
+let ultimoPedido = 0;
+
+async function carrega() {
+  if (!ano.value) return;
+
+  ultimoPedido += 1;
+  const pedido = ultimoPedido;
+  erro.value = null;
+
+  try {
+    const resposta = await api(`/api/painel/dashboard/admin/${ano.value}`);
+    if (pedido === ultimoPedido) dados.value = resposta;
+  } catch (e) {
+    if (pedido === ultimoPedido) erro.value = e;
+  }
+}
+
+watch(ano, () => {
+  dados.value = null;
+  carrega();
+}, { immediate: true });
+
+const TIPOS = { participante: 'Participantes', palestrante: 'Palestrantes', patrocinador: 'Patrocinadores' };
+
+const para = (name) => ({ name, query: { edicao: ano.value } });
+
+/** Cada linha leva à tela onde a pendência se resolve; o dashboard da área tem a ação inline. */
+const areas = computed(() => {
+  const { curadoria: c, comercial: m, financeiro: f } = dados.value.areas;
+
+  return [
+    { titulo: 'Curadoria', itens: [
+      { rotulo: 'Contatos de palestrantes para fazer', total: c.contatos_atrasados, a: para('palestrantes'), alerta: true },
+      { rotulo: 'Palestrantes na lista de espera', total: c.lista_de_espera, a: para('palestrantes') },
+      { rotulo: 'Slots livres no cronograma', total: c.slots_livres, a: para('cronograma') },
+      { rotulo: 'Ideias atrasadas', total: c.ideias_atrasadas, a: para('ideias'), alerta: true },
+    ] },
+    { titulo: 'Comercial', itens: [
+      { rotulo: 'Negociações paradas há mais de 14 dias', total: m.negociacoes_paradas, a: para('orcamento'), alerta: true },
+      { rotulo: 'Patrocinadores na lista de espera', total: m.lista_de_espera, a: para('orcamento') },
+    ] },
+    { titulo: 'Financeiro', itens: [
+      { rotulo: 'Despesas vencidas ou a vencer em 15 dias', total: f.despesas_a_pagar, a: para('orcamento') },
+      { rotulo: 'Pagamentos de patrocínio atrasados', total: f.receitas_atrasadas, a: para('orcamento'), alerta: true },
+      { rotulo: 'Despesas pagas sem comprovante', total: f.sem_comprovante, a: para('orcamento') },
+    ] },
+  ];
+});
+
+const pendentes = computed(() => areas.value.flatMap((a) => a.itens).filter((i) => i.alerta).reduce((soma, i) => soma + i.total, 0));
+const crescimento = computed(() => dados.value.inscricoes.ultimos_7_dias - dados.value.inscricoes.semana_anterior);
+const pctEmail = computed(() => Math.min(100, Math.round((dados.value.emails.hoje / (dados.value.emails.limite_diario || 1)) * 100)));
+const pct = (valor, meta) => (meta ? Math.min(100, Math.round((valor / meta) * 100)) : 0);
+
+// ---- Metas ------------------------------------------------------------------
+
+const editandoMetas = ref(false);
+const metas = ref({ palestrantes: null, receita: null });
+const salvando = ref(false);
+const erros = ref({});
+
+function abreMetas() {
+  metas.value = { palestrantes: dados.value.metas.palestrantes, receita: reais(dados.value.metas.receita_centavos) };
+  erros.value = {};
+  editandoMetas.value = true;
+}
+
+async function salvaMetas() {
+  salvando.value = true;
+  erros.value = {};
+
+  try {
+    await api(`/api/painel/edicoes/${ano.value}/metas`, {
+      metodo: 'PUT',
+      corpo: { meta_palestrantes: metas.value.palestrantes || null, meta_receita_centavos: metas.value.receita ? centavos(metas.value.receita) : null },
+    });
+    editandoMetas.value = false;
+    toast.add({ severity: 'success', summary: 'Metas salvas', life: 3000 });
+    await carrega();
+  } catch (e) {
+    erros.value = e.erros ?? {};
+    if (!Object.keys(erros.value).length) toast.add({ severity: 'error', summary: 'Não deu para salvar', detail: e.message, life: 5000 });
+  } finally {
+    salvando.value = false;
+  }
+}
 </script>
 
 <template>
   <Pagina eyebrow="Dashboard · admin" titulo="Dashboard" descricao="Visão geral do evento e da operação do painel.">
-    <Estado tipo="vazio" titulo="Dashboard em construção" texto="Os indicadores deste perfil aparecem aqui assim que forem criados." />
+    <Estado v-if="falhaDasEdicoes" tipo="erro" :falha="falhaDasEdicoes" @tentar="carregaEdicoes" />
+    <Estado v-else-if="erro" tipo="erro" :falha="erro" @tentar="carrega" />
+    <Estado v-else-if="!dados" tipo="carregando" com-numeros />
+
+    <template v-else>
+      <section class="numeros">
+        <article class="cartao numero">
+          <h2 class="eyebrow numero__rotulo">Inscrições</h2>
+          <strong class="numero__valor">{{ dados.inscricoes.total }}</strong>
+          <small class="apoio">
+            {{ dados.inscricoes.ultimos_7_dias }} nos últimos 7 dias
+            <template v-if="crescimento">({{ crescimento > 0 ? '+' : '' }}{{ crescimento }} na semana anterior)</template>
+          </small>
+        </article>
+
+        <article class="cartao numero">
+          <h2 class="eyebrow numero__rotulo">Pendências</h2>
+          <strong class="numero__valor" :class="{ atrasado: pendentes }">{{ pendentes }}</strong>
+          <small class="apoio">contatos, negociações, ideias e pagamentos atrasados</small>
+        </article>
+
+        <article class="cartao numero">
+          <h2 class="eyebrow numero__rotulo">E-mails hoje</h2>
+          <strong class="numero__valor">{{ dados.emails.hoje }}<small> de {{ dados.emails.limite_diario }}</small></strong>
+          <ProgressBar :value="pctEmail" :show-value="false" :aria-label="`${pctEmail}% do limite diário`" />
+        </article>
+
+        <article class="cartao numero">
+          <h2 class="eyebrow numero__rotulo">Usuários</h2>
+          <strong class="numero__valor">{{ dados.acesso.usuarios }}</strong>
+          <small v-if="dados.acesso.sem_perfil" class="apoio atrasado">{{ dados.acesso.sem_perfil }} sem perfil (sem acesso)</small>
+          <RouterLink v-else :to="{ name: 'usuarios' }" class="apoio">Gerenciar usuários</RouterLink>
+        </article>
+      </section>
+
+      <div class="colunas">
+        <div class="pilha">
+          <section class="cartao">
+            <h2 class="cartao__titulo">Pendências por área</h2>
+            <p class="cartao__apoio">Os mesmos números que cada time vê no seu dashboard. Em vermelho, o que já está atrasado.</p>
+
+            <div v-for="area in areas" :key="area.titulo" class="area">
+              <h3 class="eyebrow">{{ area.titulo }}</h3>
+              <ul class="lista">
+                <li v-for="item in area.itens" :key="item.rotulo" class="lista__item lista__item--linha">
+                  <RouterLink :to="item.a" class="lista__texto lista__link">{{ item.rotulo }}</RouterLink>
+                  <strong class="mono" :class="{ atrasado: item.alerta && item.total }">{{ item.total }}</strong>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <div class="pilha">
+          <section class="cartao">
+            <h2 class="cartao__titulo">Metas da edição</h2>
+
+            <ul class="metas">
+              <li>
+                <span>No palco</span>
+                <strong class="mono">{{ dados.metas.no_palco }}<template v-if="dados.metas.palestrantes"> / {{ dados.metas.palestrantes }}</template></strong>
+                <ProgressBar v-if="dados.metas.palestrantes" :value="pct(dados.metas.no_palco, dados.metas.palestrantes)" :show-value="false" aria-label="Progresso da meta de palestrantes" />
+                <small v-else class="apoio">Sem meta definida</small>
+              </li>
+              <li>
+                <span>Patrocínio contratado</span>
+                <strong class="mono">{{ brl(dados.metas.contratado) }}<template v-if="dados.metas.receita_centavos"> / {{ brl(dados.metas.receita_centavos) }}</template></strong>
+                <ProgressBar v-if="dados.metas.receita_centavos" :value="pct(dados.metas.contratado, dados.metas.receita_centavos)" :show-value="false" aria-label="Progresso da meta de patrocínio" />
+                <small v-else class="apoio">Sem meta definida</small>
+              </li>
+            </ul>
+
+            <Button v-if="dados.editavel" label="Editar metas" icon="pi pi-flag" size="small" severity="secondary" text class="numero__acao" @click="abreMetas" />
+          </section>
+
+          <section class="cartao">
+            <h2 class="cartao__titulo">Inscrições por tipo</h2>
+            <ul class="lista">
+              <li v-for="(rotulo, tipo) in TIPOS" :key="tipo" class="lista__item lista__item--linha">
+                <span class="lista__texto">{{ rotulo }}</span>
+                <strong class="mono">{{ dados.inscricoes.por_tipo[tipo] ?? 0 }}</strong>
+              </li>
+            </ul>
+            <RouterLink :to="{ name: 'metricas' }" class="ver-mais">Ver métricas</RouterLink>
+          </section>
+
+          <section class="cartao">
+            <h2 class="cartao__titulo">Atividade recente</h2>
+            <p v-if="!dados.auditoria.length" class="vazio">Nada registrado ainda.</p>
+            <ul v-else class="lista">
+              <li v-for="linha in dados.auditoria" :key="linha.id" class="lista__item">
+                <div class="lista__texto">
+                  <strong class="mono">{{ linha.acao }}</strong>
+                  <span class="apoio">{{ linha.quem ?? 'sistema' }}<template v-if="linha.alvo"> · {{ linha.alvo }}</template> · {{ dataHora(linha.quando) }}</span>
+                </div>
+              </li>
+            </ul>
+            <RouterLink :to="{ name: 'lgpd' }" class="ver-mais">Ver o registro completo</RouterLink>
+          </section>
+        </div>
+      </div>
+
+      <Dialog v-model:visible="editandoMetas" modal :draggable="false" :header="`Metas da edição ${ano}`" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
+        <form id="form-metas" class="form-meta" @submit.prevent="salvaMetas">
+          <label for="meta-palestrantes">Pessoas no palco</label>
+          <InputNumber v-model="metas.palestrantes" input-id="meta-palestrantes" :min="1" :max="500" :invalid="Boolean(erros.meta_palestrantes)" />
+          <small v-if="erros.meta_palestrantes" class="campo__erro">{{ erros.meta_palestrantes[0] }}</small>
+
+          <label for="meta-receita">Meta de patrocínio</label>
+          <InputNumber v-model="metas.receita" input-id="meta-receita" mode="currency" currency="BRL" locale="pt-BR" :min="0" :invalid="Boolean(erros.meta_receita_centavos)" />
+          <small v-if="erros.meta_receita_centavos" class="campo__erro">{{ erros.meta_receita_centavos[0] }}</small>
+
+          <small class="apoio">Campo vazio remove a meta.</small>
+        </form>
+        <template #footer>
+          <Button label="Cancelar" severity="secondary" text @click="editandoMetas = false" />
+          <Button label="Salvar" type="submit" form="form-metas" :loading="salvando" />
+        </template>
+      </Dialog>
+    </template>
   </Pagina>
 </template>
+
+<style scoped src="./dashboard.css" />
+
+<style scoped>
+.area + .area {
+  margin-top: var(--space-4);
+}
+
+.lista__item--linha {
+  justify-content: space-between;
+}
+
+.lista__link {
+  color: inherit;
+}
+
+.metas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 0;
+  margin: var(--space-3) 0 0;
+  list-style: none;
+}
+
+.metas li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.375rem var(--space-3);
+}
+
+.metas :deep(.p-progressbar),
+.metas small {
+  grid-column: 1 / -1;
+}
+
+.metas :deep(.p-progressbar) {
+  height: 0.4rem;
+}
+</style>

@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Painel;
+
+use App\Http\Controllers\Controller;
+use App\Models\Auditoria;
+use App\Models\Edicao;
+use App\Models\User;
+use App\Models\WaitlistEntry;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Dashboard do admin: o evento inteiro numa página. As pendências de cada área
+ * vêm dos resumos dos outros três perfis, para os números nunca divergirem do
+ * que cada time vê; o resto é o que só o admin enxerga (acesso, e-mail, auditoria).
+ */
+class DashboardAdminController extends Controller
+{
+    public function show(Request $request, Edicao $edicao): JsonResponse
+    {
+        $hoje = Carbon::now(Edicao::FUSO);
+
+        // ponytail: roda as consultas dos três resumos e descarta as listas.
+        // Troque por contadores próprios se o painel passar a pesar.
+        $curadoria  = $this->resumo(app(DashboardCuradoriaController::class)->show($request, $edicao));
+        $comercial  = $this->resumo(app(DashboardComercialController::class)->show($request, $edicao));
+        $financeiro = $this->resumo(app(DashboardFinanceiroController::class)->show($request, $edicao, app(ResumoOrcamentoController::class)));
+
+        return response()->json([
+            'hoje'     => $hoje->toDateString(),
+            'editavel' => $edicao->editavelPor($this->usuario($request)),
+            'metas'    => [
+                'palestrantes'     => $edicao->meta_palestrantes,
+                'receita_centavos' => $edicao->meta_receita_centavos,
+                'no_palco'         => $this->numero($curadoria, 'palestrantes.no_palco'),
+                'contratado'       => $this->numero($comercial, 'funil.contratado'),
+            ],
+            'areas' => [
+                'curadoria' => [
+                    'contatos_atrasados' => $this->numero($curadoria, 'palestrantes.contatos_total'),
+                    'lista_de_espera'    => $this->numero($curadoria, 'palestrantes.lista_de_espera.total'),
+                    'slots_livres'       => $this->numero($curadoria, 'cronograma.livres'),
+                    'ideias_atrasadas'   => $this->numero($curadoria, 'ideias.atrasadas'),
+                ],
+                'comercial' => [
+                    'negociacoes_paradas' => $this->numero($comercial, 'funil.paradas_total'),
+                    'lista_de_espera'     => $this->numero($comercial, 'funil.lista_de_espera.total'),
+                    'em_negociacao'       => $this->numero($comercial, 'funil.em_negociacao'),
+                ],
+                'financeiro' => [
+                    'despesas_a_pagar'   => $this->numero($financeiro, 'despesas.a_pagar_total'),
+                    'receitas_atrasadas' => $this->numero($financeiro, 'receitas.atrasadas_total'),
+                    'sem_comprovante'    => $this->numero($financeiro, 'despesas.sem_comprovante'),
+                    'saldo_projetado'    => $this->numero($financeiro, 'totais.saldo_projetado'),
+                ],
+            ],
+            'inscricoes' => $this->inscricoes($hoje),
+            'acesso'     => [
+                'usuarios'   => User::query()->count(),
+                'sem_perfil' => User::query()->doesntHave('perfis')->count(),
+            ],
+            'emails'    => $this->emails($hoje),
+            'auditoria' => $this->auditoria(),
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function resumo(JsonResponse $resposta): array
+    {
+        /** @var array<string, mixed> $dados */
+        $dados = $resposta->getData(true);
+
+        return $dados;
+    }
+
+    /** @param array<string, mixed> $dados */
+    private function numero(array $dados, string $caminho): int
+    {
+        $valor = Arr::get($dados, $caminho);
+
+        return is_int($valor) ? $valor : 0;
+    }
+
+    private function usuario(Request $request): User
+    {
+        /** @var User $usuario */
+        $usuario = $request->user();
+
+        return $usuario;
+    }
+
+    /** @return array{total: int, por_tipo: array<string, int>, ultimos_7_dias: int, semana_anterior: int} */
+    private function inscricoes(Carbon $hoje): array
+    {
+        $semana = $hoje->copy()->subDays(6)->startOfDay()->utc();
+        $antes  = $semana->copy()->subDays(7);
+
+        /** @var array<string, int> $porTipo */
+        $porTipo = WaitlistEntry::query()->groupBy('tipo')->selectRaw('tipo, count(*) as total')->pluck('total', 'tipo')->all();
+
+        return [
+            'total'           => array_sum($porTipo),
+            'por_tipo'        => $porTipo,
+            'ultimos_7_dias'  => WaitlistEntry::query()->where('created_at', '>=', $semana)->count(),
+            'semana_anterior' => WaitlistEntry::query()->where('created_at', '>=', $antes)->where('created_at', '<', $semana)->count(),
+        ];
+    }
+
+    /** @return array{hoje: int, limite_diario: int} */
+    private function emails(Carbon $hoje): array
+    {
+        return [
+            'hoje'          => DB::table('emails_enviados')->where('enviado_em', '>=', $hoje->copy()->startOfDay()->utc())->count(),
+            'limite_diario' => config()->integer('mail.limite_diario'),
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function auditoria(): array
+    {
+        return Auditoria::query()->with('user:id,name')->latest('id')->limit(8)->get()
+            ->map(fn (Auditoria $linha): array => [
+                'id'     => $linha->id,
+                'acao'   => $linha->acao,
+                'alvo'   => $linha->alvo,
+                'quem'   => $linha->user->name ?? null,
+                'quando' => $linha->created_at->toISOString(),
+            ])->values()->all();
+    }
+}

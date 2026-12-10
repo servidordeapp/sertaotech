@@ -11,6 +11,7 @@ use App\Models\FeedbackPatrocinador;
 use App\Models\Receita;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -51,6 +52,7 @@ class DashboardComercialController extends Controller
                 'pago'            => $this->soma($porEtapa, ['pago']),
                 'em_negociacao'   => $this->soma($porEtapa, self::ABERTAS),
                 'a_receber'       => $this->aReceber($edicao),
+                'paradas_total'   => $this->emDisputa($edicao, $hoje)->count(),
                 'paradas'         => $this->paradas($edicao, $hoje),
                 'lista_de_espera' => $this->listaDeEspera($edicao),
             ],
@@ -96,17 +98,19 @@ class DashboardComercialController extends Controller
      */
     private function paradas(Edicao $edicao, Carbon $hoje): array
     {
-        $fila = $edicao->receitas()
-            ->whereIn('status', self::ABERTAS)
-            ->where('updated_at', '<', $hoje->copy()->subDays(self::DIAS_PARADA)->utc())
-            ->oldest('updated_at')
-            ->limit(self::FILA)
-            ->get();
-
-        return $fila->map(fn (Receita $receita): array => [
+        return $this->emDisputa($edicao, $hoje)->limit(self::FILA)->get()->map(fn (Receita $receita): array => [
             ...(new ReceitaResource($receita))->resolve(),
             'dias_parada' => (int) $receita->updated_at?->diffInDays($hoje, true),
         ])->all();
+    }
+
+    /** @return HasMany<Receita, Edicao> */
+    private function emDisputa(Edicao $edicao, Carbon $hoje): HasMany
+    {
+        return $edicao->receitas()
+            ->whereIn('status', self::ABERTAS)
+            ->where('updated_at', '<', $hoje->copy()->subDays(self::DIAS_PARADA)->utc())
+            ->oldest('updated_at');
     }
 
     /**
