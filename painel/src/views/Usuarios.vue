@@ -68,7 +68,14 @@ onMounted(carrega);
 
     <section v-else class="cartao cartao--tabela">
       <DataTable :value="usuarios" data-key="id">
-        <Column field="nome" header="Nome" />
+        <Column header="Nome">
+          <template #body="{ data }">
+            <span class="nome">
+              <img v-if="data.foto_url" :src="data.foto_url" alt="" class="nome__foto">
+              {{ data.nome }}
+            </span>
+          </template>
+        </Column>
         <Column field="email" header="E-mail">
           <template #body="{ data }"><span class="mono">{{ data.email }}</span></template>
         </Column>
@@ -118,6 +125,19 @@ onMounted(carrega);
 </template>
 
 <style scoped>
+.nome {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.nome__foto {
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .perfil {
   margin-right: var(--space-1);
 }

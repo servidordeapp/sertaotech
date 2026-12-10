@@ -97,10 +97,11 @@ class UsuariosController extends Controller
     private function formata(User $usuario): array
     {
         return [
-            'id'     => $usuario->id,
-            'nome'   => $usuario->name,
-            'email'  => $usuario->email,
-            'perfis' => $usuario->perfis->map(fn ($perfil): array => ['id' => $perfil->id, 'nome' => $perfil->nome])->sortBy('id')->values(),
+            'id'       => $usuario->id,
+            'nome'     => $usuario->name,
+            'email'    => $usuario->email,
+            'foto_url' => $usuario->fotoUrl(),
+            'perfis'   => $usuario->perfis->map(fn ($perfil): array => ['id' => $perfil->id, 'nome' => $perfil->nome])->sortBy('id')->values(),
         ];
     }
 }

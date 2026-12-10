@@ -45,7 +45,8 @@ function abreMenu(evento, palestrante) {
   menu.value.toggle(evento);
 }
 
-const responsavel = (p) => props.responsaveis.find((r) => r.id === p.responsavel_id)?.nome;
+const responsavelDe = (p) => props.responsaveis.find((r) => r.id === p.responsavel_id);
+const responsavel = (p) => responsavelDe(p)?.nome;
 
 const atrasado = (p) => p.proximo_contato && p.proximo_contato < props.hoje && !['palestrou', 'recusou', 'cancelou'].includes(p.status);
 </script>
@@ -128,7 +129,7 @@ const atrasado = (p) => p.proximo_contato && p.proximo_contato < props.hoje && !
             <i class="pi pi-calendar" />
             Falar em {{ dia(p.proximo_contato) }}<span v-if="atrasado(p)"> (atrasado)</span>
           </div>
-          <div v-if="responsavel(p)" class="ficha__data"><i class="pi pi-user" />{{ responsavel(p) }}</div>
+          <div v-if="responsavel(p)" class="ficha__data"><img v-if="responsavelDe(p).foto_url" :src="responsavelDe(p).foto_url" alt="" class="ficha__resp" loading="lazy"><i v-else class="pi pi-user" />{{ responsavel(p) }}</div>
           <div v-if="p.uf" class="ficha__data"><i class="pi pi-map-marker" />{{ p.cidade ? `${p.cidade}/${p.uf}` : p.uf }}</div>
         </article>
 
@@ -254,6 +255,13 @@ const atrasado = (p) => p.proximo_contato && p.proximo_contato < props.hoje && !
 button.ficha__nome {
   flex: 1;
   cursor: pointer;
+}
+
+.ficha__resp {
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .ficha__foto {

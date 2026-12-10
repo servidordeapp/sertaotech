@@ -50,6 +50,7 @@ async function carrega() {
 }
 
 const nomeDoResponsavel = (id) => responsaveis.value.find((r) => r.id === id)?.nome;
+const fotoDoResponsavel = (id) => responsaveis.value.find((r) => r.id === id)?.foto_url;
 
 const visiveis = computed(() => {
   const f = filtro.value;
@@ -175,7 +176,7 @@ watch(ano, () => {
               </span>
               <span v-if="i.descricao" class="cartao__descricao">{{ i.descricao }}</span>
               <span v-if="nomeDoResponsavel(i.responsavel_id) || i.prazo || progresso(i) || i.referencias.length || i.comentarios" class="cartao__rodape">
-                <span v-if="nomeDoResponsavel(i.responsavel_id)"><i class="pi pi-user" /> {{ nomeDoResponsavel(i.responsavel_id) }}</span>
+                <span v-if="nomeDoResponsavel(i.responsavel_id)" class="cartao__resp"><img v-if="fotoDoResponsavel(i.responsavel_id)" :src="fotoDoResponsavel(i.responsavel_id)" alt="" class="cartao__foto"><i v-else class="pi pi-user" /> {{ nomeDoResponsavel(i.responsavel_id) }}</span>
                 <span v-if="i.prazo" :class="{ 'cartao__atraso': i.atrasada }"><i class="pi pi-calendar" /> {{ dia(i.prazo) }}</span>
                 <span v-if="progresso(i)"><i class="pi pi-check-square" /> {{ progresso(i) }}</span>
                 <span v-if="i.referencias.length"><i class="pi pi-link" /> {{ i.referencias.length }}</span>
@@ -203,6 +204,19 @@ watch(ano, () => {
 </template>
 
 <style scoped>
+.cartao__resp {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.cartao__foto {
+  width: 1rem;
+  height: 1rem;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .resumo {
   margin: 0;
   font-size: var(--text-sm);

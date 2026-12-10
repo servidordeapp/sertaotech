@@ -19,7 +19,7 @@ class IdeiaComentariosController extends Controller
 {
     public function index(Ideia $ideia): AnonymousResourceCollection
     {
-        return IdeiaComentarioResource::collection($ideia->comentarios()->with('autor:id,name')->get());
+        return IdeiaComentarioResource::collection($ideia->comentarios()->with('autor:id,name,foto_caminho')->get());
     }
 
     public function store(Request $request, Ideia $ideia): JsonResponse
@@ -28,7 +28,7 @@ class IdeiaComentariosController extends Controller
 
         $comentario = $ideia->comentarios()->create([...$this->valida($request), 'user_id' => $request->user()?->getAuthIdentifier()]);
 
-        return (new IdeiaComentarioResource($comentario->load('autor:id,name')))->response()->setStatusCode(201);
+        return (new IdeiaComentarioResource($comentario->load('autor:id,name,foto_caminho')))->response()->setStatusCode(201);
     }
 
     /** Só o autor edita o que escreveu. */
@@ -40,7 +40,7 @@ class IdeiaComentariosController extends Controller
 
         $comentario->update($this->valida($request));
 
-        return new IdeiaComentarioResource($comentario->load('autor:id,name'));
+        return new IdeiaComentarioResource($comentario->load('autor:id,name,foto_caminho'));
     }
 
     /** O autor apaga o seu; o admin modera qualquer um. */

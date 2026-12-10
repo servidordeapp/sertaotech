@@ -87,11 +87,11 @@ class IdeiasController extends Controller
         return new IdeiaResource($ideia->load('votos:id'));
     }
 
-    /** @return Collection<int, array{id: int, nome: string}> */
+    /** @return Collection<int, array{id: int, nome: string, foto_url: string|null}> */
     private function responsaveis(): Collection
     {
-        return User::query()->orderBy('name')->get(['id', 'name'])
-            ->map(fn (User $u): array => ['id' => $u->id, 'nome' => $u->name]);
+        return User::query()->orderBy('name')->get(['id', 'name', 'foto_caminho'])
+            ->map(fn (User $u): array => ['id' => $u->id, 'nome' => $u->name, 'foto_url' => $u->fotoUrl()]);
     }
 
     /**

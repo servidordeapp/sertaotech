@@ -36,8 +36,8 @@ class PalestrantesController extends Controller
         $usuarios = User::query()
             ->comPermissao('palestrantes.gerir')
             ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn (User $usuario): array => ['id' => $usuario->id, 'nome' => $usuario->name]);
+            ->get(['id', 'name', 'foto_caminho'])
+            ->map(fn (User $usuario): array => ['id' => $usuario->id, 'nome' => $usuario->name, 'foto_url' => $usuario->fotoUrl()]);
 
         return response()->json(['data' => $usuarios]);
     }

@@ -19,6 +19,7 @@ class IdeiaComentarioResource extends JsonResource
             'corpo'     => $this->corpo,
             'autor'     => $this->autor?->name,
             'autor_id'  => $this->user_id,
+            'foto_url'  => $this->autor?->fotoUrl(),
             'meu'       => $this->user_id !== null && $this->user_id === $request->user()?->getAuthIdentifier(),
             'criado_em' => $this->created_at?->toISOString(),
             'editado'   => $this->updated_at?->timestamp !== $this->created_at?->timestamp,

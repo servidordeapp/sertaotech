@@ -75,7 +75,8 @@ onMounted(carrega);
 
     <ul v-if="comentarios?.length" class="comentarios__lista">
       <li v-for="c in comentarios" :key="c.id" class="comentario">
-        <span class="comentario__foto" aria-hidden="true">{{ iniciais(c.autor) }}</span>
+        <img v-if="c.foto_url" :src="c.foto_url" alt="" class="comentario__foto">
+        <span v-else class="comentario__foto" aria-hidden="true">{{ iniciais(c.autor) }}</span>
         <div class="comentario__miolo">
           <div class="comentario__topo">
             <strong>{{ c.autor ?? 'Ex-membro do time' }}</strong>
@@ -157,6 +158,7 @@ onMounted(carrega);
   font-weight: var(--fw-semibold);
   color: var(--sand-50);
   background: var(--espresso-800);
+  object-fit: cover;
   border-radius: 50%;
 }
 

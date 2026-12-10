@@ -258,7 +258,14 @@ async function exclui() {
             </div>
           <div class="campo">
             <label for="i-responsavel">Responsável</label>
-            <Select v-model="campos.responsavel_id" input-id="i-responsavel" :options="responsaveis" option-label="nome" option-value="id" filter show-clear placeholder="Sem responsável" />
+            <Select v-model="campos.responsavel_id" input-id="i-responsavel" :options="responsaveis" option-label="nome" option-value="id" filter show-clear placeholder="Sem responsável">
+              <template #option="{ option }">
+                <span class="resp-opcao">
+                  <img v-if="option.foto_url" :src="option.foto_url" alt="" class="resp-opcao__foto">
+                  {{ option.nome }}
+                </span>
+              </template>
+            </Select>
             <span v-if="erros.responsavel_id" class="campo__erro">{{ erros.responsavel_id[0] }}</span>
           </div>
           <div class="campo">
@@ -319,6 +326,19 @@ async function exclui() {
 </template>
 
 <style scoped>
+.resp-opcao {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.resp-opcao__foto {
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 /* Gruda sob a barra do topo (4rem): salvar e voltar ficam à mão em página longa. */
 .acoes {
   position: sticky;
