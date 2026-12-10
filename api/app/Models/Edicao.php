@@ -8,7 +8,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** @property int $ano */
+/**
+ * @property int $ano
+ * @property list<array{tipo: string, meta: int}>|null $metas_ingressos
+ */
 class Edicao extends Model
 {
     /** O evento é em Parnaíba: "hoje" e "vencido" são os de lá, não os do UTC do banco. */
@@ -17,6 +20,11 @@ class Edicao extends Model
     protected $table = 'edicoes';
 
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['metas_ingressos' => 'array'];
+    }
 
     /** @return HasMany<Receita, $this> */
     public function receitas(): HasMany

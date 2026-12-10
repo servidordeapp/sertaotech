@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Models\Auditoria;
 use App\Models\Edicao;
+use App\Models\Participante;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -41,8 +43,7 @@ class DashboardAdminController extends Controller
                 'inscritos'        => $edicao->meta_inscritos,
                 'no_palco'         => $this->numero($curadoria, 'palestrantes.no_palco'),
                 'contratado'       => $this->numero($comercial, 'funil.contratado'),
-                // Meta de inscritos conta participantes: palestrante e patrocinador têm metas próprias.
-                'participantes' => WaitlistEntry::query()->where('tipo', 'participante')->count(),
+                'ingressos'        => $this->ingressos($edicao),
             ],
             'areas' => [
                 'curadoria' => [
@@ -96,6 +97,44 @@ class DashboardAdminController extends Controller
         $usuario = $request->user();
 
         return $usuario;
+    }
+
+    /**
+     * Ingressos vendidos da edição contra as metas, no total e por tipo. Cupom da
+     * equipe (palestrante, organização) não é público e fica de fora, como no filtro
+     * da tela de participantes. A meta por tipo casa pelo nome, sem ligar para
+     * maiúsculas ou espaços, porque o nome vem da plataforma de venda.
+     *
+     * @return array{vendidos: int, por_tipo: array<int, array{tipo: string, meta: int, vendidos: int}>, tipos_conhecidos: array<int|string, mixed>}
+     */
+    private function ingressos(Edicao $edicao): array
+    {
+        /** @var array<string, int> $vendidos */
+        $vendidos = Participante::query()
+            ->where('edicao_id', $edicao->id)
+            ->whereNull('anonimizado_em')
+            ->where(fn (Builder $consulta): Builder => $consulta->whereNull('cupom')->orWhereNotIn('cupom', Participante::CUPONS_DA_EQUIPE))
+            ->groupBy('tipo_ingresso')
+            ->selectRaw('tipo_ingresso, count(*) as total')
+            ->pluck('total', 'tipo_ingresso')
+            ->all();
+
+        $normaliza = static fn (string $tipo): string => mb_strtolower(trim($tipo));
+
+        $porNome = [];
+        foreach ($vendidos as $tipo => $total) {
+            $porNome[$normaliza($tipo)] = ($porNome[$normaliza($tipo)] ?? 0) + $total;
+        }
+
+        return [
+            'vendidos' => array_sum($vendidos),
+            'por_tipo' => array_map(
+                fn (array $meta): array => ['tipo' => $meta['tipo'], 'meta' => $meta['meta'], 'vendidos' => $porNome[$normaliza($meta['tipo'])] ?? 0],
+                $edicao->metas_ingressos ?? [],
+            ),
+            // Sugestões para o formulário: o que a plataforma já gravou em qualquer edição.
+            'tipos_conhecidos' => Participante::query()->distinct()->orderBy('tipo_ingresso')->limit(50)->pluck('tipo_ingresso')->all(),
+        ];
     }
 
     /** @return array{total: int, por_tipo: array<string, int>, ultimos_7_dias: int, semana_anterior: int} */

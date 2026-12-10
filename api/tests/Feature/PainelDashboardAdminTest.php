@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Edicao;
+use App\Models\Participante;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -58,18 +59,30 @@ test('acesso, inscrições e auditoria só do admin', function () {
         ->assertJsonStructure(['emails' => ['hoje', 'limite_diario'], 'auditoria']);
 });
 
-test('meta de inscritos conta participantes e só o admin define', function () {
-    WaitlistEntry::query()->create(['tipo' => 'participante', 'nome' => 'X', 'email' => 'x@x.com', 'whatsapp' => '1', 'lgpd_versao' => 'v1', 'lgpd_aceito_em' => now(), 'dados' => []]);
-    WaitlistEntry::query()->create(['tipo' => 'palestrante', 'nome' => 'Y', 'email' => 'y@x.com', 'whatsapp' => '2', 'lgpd_versao' => 'v1', 'lgpd_aceito_em' => now(), 'dados' => []]);
+test('meta de inscritos: total e por tipo de ingresso, só o admin define', function () {
+    $ed       = Edicao::query()->where('ano', 2027)->firstOrFail();
+    $ingresso = fn (string $tipo, ?string $cupom = null) => Participante::factory()->create(['edicao_id' => $ed->id, 'tipo_ingresso' => $tipo, 'cupom' => $cupom]);
+    $ingresso('Meia-entrada');
+    $ingresso('meia-entrada ');
+    $ingresso('Inteira');
+    $ingresso('Inteira', 'PALESTRANTE');
 
     $this->actingAs(User::factory()->perfil('comercial')->create())
         ->putJson('/api/painel/edicoes/2027/metas', ['meta_inscritos' => 500])
         ->assertForbidden();
 
     $this->actingAs(User::factory()->perfil('admin')->create());
-    $this->putJson('/api/painel/edicoes/2027/metas', ['meta_inscritos' => 500])->assertOk()->assertJsonPath('meta_inscritos', 500);
+    $this->putJson('/api/painel/edicoes/2027/metas', ['meta_inscritos' => 500, 'metas_ingressos' => [['tipo' => 'Meia-entrada', 'meta' => 100], ['tipo' => 'VIP', 'meta' => 10]]])->assertOk();
     $this->putJson('/api/painel/edicoes/2027/metas', ['meta_inscritos' => 0])->assertUnprocessable();
+    $this->putJson('/api/painel/edicoes/2027/metas', ['metas_ingressos' => [['tipo' => 'A', 'meta' => 1], ['tipo' => 'a', 'meta' => 2]]])->assertUnprocessable();
+
     $this->getJson('/api/painel/dashboard/admin/2027')
         ->assertJsonPath('metas.inscritos', 500)
-        ->assertJsonPath('metas.participantes', 1);
+        ->assertJsonPath('metas.ingressos.vendidos', 3)
+        ->assertJsonPath('metas.ingressos.por_tipo.0', ['tipo' => 'Meia-entrada', 'meta' => 100, 'vendidos' => 2])
+        ->assertJsonPath('metas.ingressos.por_tipo.1', ['tipo' => 'VIP', 'meta' => 10, 'vendidos' => 0])
+        ->assertJsonPath('metas.ingressos.tipos_conhecidos.0', 'Inteira');
+
+    $this->putJson('/api/painel/edicoes/2027/metas', ['metas_ingressos' => []])->assertOk();
+    $this->getJson('/api/painel/dashboard/admin/2027')->assertJsonPath('metas.ingressos.por_tipo', []);
 });

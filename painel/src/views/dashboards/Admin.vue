@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
 import InputNumber from 'primevue/inputnumber';
+import InputText from 'primevue/inputtext';
 import ProgressBar from 'primevue/progressbar';
 import { useToast } from 'primevue/usetoast';
 import Estado from '../../components/Estado.vue';
@@ -75,12 +76,16 @@ const pct = (valor, meta) => (meta ? Math.min(100, Math.round((valor / meta) * 1
 // ---- Metas ------------------------------------------------------------------
 
 const editandoMetas = ref(false);
-const metas = ref({ palestrantes: null, receita: null, inscritos: null });
+const metas = ref({ palestrantes: null, receita: null, inscritos: null, ingressos: [] });
 const salvando = ref(false);
 const erros = ref({});
 
+const adicionaTipo = () => metas.value.ingressos.push({ tipo: '', meta: null });
+const removeTipo = (indice) => metas.value.ingressos.splice(indice, 1);
+const erroDosTipos = computed(() => Object.entries(erros.value).find(([campo]) => campo.startsWith('metas_ingressos'))?.[1]?.[0]);
+
 function abreMetas() {
-  metas.value = { palestrantes: dados.value.metas.palestrantes, receita: reais(dados.value.metas.receita_centavos), inscritos: dados.value.metas.inscritos };
+  metas.value = { palestrantes: dados.value.metas.palestrantes, receita: reais(dados.value.metas.receita_centavos), inscritos: dados.value.metas.inscritos, ingressos: dados.value.metas.ingressos.por_tipo.map(({ tipo, meta }) => ({ tipo, meta })) };
   erros.value = {};
   editandoMetas.value = true;
 }
@@ -92,7 +97,10 @@ async function salvaMetas() {
   try {
     await api(`/api/painel/edicoes/${ano.value}/metas`, {
       metodo: 'PUT',
-      corpo: { meta_palestrantes: metas.value.palestrantes || null, meta_receita_centavos: metas.value.receita ? centavos(metas.value.receita) : null, meta_inscritos: metas.value.inscritos || null },
+      corpo: { meta_palestrantes: metas.value.palestrantes || null, meta_receita_centavos: metas.value.receita ? centavos(metas.value.receita) : null, meta_inscritos: metas.value.inscritos || null,
+        // Linha pela metade (só o nome ou só o número) é rascunho: não vai.
+        metas_ingressos: metas.value.ingressos.map((l) => ({ tipo: l.tipo?.trim(), meta: l.meta })).filter((l) => l.tipo && l.meta),
+      },
     });
     editandoMetas.value = false;
     toast.add({ severity: 'success', summary: 'Metas salvas', life: 3000 });
@@ -167,10 +175,18 @@ async function salvaMetas() {
 
             <ul class="metas">
               <li>
-                <span>Participantes inscritos</span>
-                <strong class="mono">{{ dados.metas.participantes }}<template v-if="dados.metas.inscritos"> / {{ dados.metas.inscritos }}</template></strong>
-                <ProgressBar v-if="dados.metas.inscritos" :value="pct(dados.metas.participantes, dados.metas.inscritos)" :show-value="false" aria-label="Progresso da meta de inscritos" />
-                <small v-else class="apoio">Sem meta definida</small>
+                <span>Ingressos vendidos</span>
+                <strong class="mono">{{ dados.metas.ingressos.vendidos }}<template v-if="dados.metas.inscritos"> / {{ dados.metas.inscritos }}</template></strong>
+                <ProgressBar v-if="dados.metas.inscritos" :value="pct(dados.metas.ingressos.vendidos, dados.metas.inscritos)" :show-value="false" aria-label="Progresso da meta de inscritos" />
+                <small v-else class="apoio">Sem meta total definida</small>
+
+                <ul v-if="dados.metas.ingressos.por_tipo.length" class="metas__tipos">
+                  <li v-for="t in dados.metas.ingressos.por_tipo" :key="t.tipo">
+                    <span>{{ t.tipo }}</span>
+                    <strong class="mono">{{ t.vendidos }} / {{ t.meta }}</strong>
+                    <ProgressBar :value="pct(t.vendidos, t.meta)" :show-value="false" :aria-label="`Progresso da meta de ${t.tipo}`" />
+                  </li>
+                </ul>
               </li>
               <li>
                 <span>No palco</span>
@@ -216,11 +232,28 @@ async function salvaMetas() {
         </div>
       </div>
 
-      <Dialog v-model:visible="editandoMetas" modal :draggable="false" :header="`Metas da edição ${ano}`" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }">
+      <Dialog v-model:visible="editandoMetas" modal :draggable="false" :header="`Metas da edição ${ano}`" :style="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }">
         <form id="form-metas" class="form-meta" @submit.prevent="salvaMetas">
-          <label for="meta-inscritos">Participantes inscritos</label>
+          <label for="meta-inscritos">Ingressos vendidos (total)</label>
           <InputNumber v-model="metas.inscritos" input-id="meta-inscritos" :min="1" :max="100000" :invalid="Boolean(erros.meta_inscritos)" />
           <small v-if="erros.meta_inscritos" class="campo__erro">{{ erros.meta_inscritos[0] }}</small>
+
+          <fieldset class="tipos">
+            <legend>Meta por tipo de ingresso</legend>
+            <datalist id="tipos-de-ingresso">
+              <option v-for="tipo in dados.metas.ingressos.tipos_conhecidos" :key="tipo" :value="tipo" />
+            </datalist>
+
+            <div v-for="(linha, i) in metas.ingressos" :key="i" class="tipos__linha">
+              <InputText v-model="linha.tipo" list="tipos-de-ingresso" maxlength="60" placeholder="Nome do ingresso" :aria-label="`Nome do ingresso ${i + 1}`" />
+              <InputNumber v-model="linha.meta" :min="1" :max="100000" placeholder="Meta" :aria-label="`Meta do ingresso ${i + 1}`" />
+              <Button icon="pi pi-trash" severity="secondary" text size="small" :aria-label="`Remover ingresso ${i + 1}`" @click="removeTipo(i)" />
+            </div>
+
+            <small v-if="erroDosTipos" class="campo__erro">{{ erroDosTipos }}</small>
+            <small v-else class="apoio">Use o nome exatamente como a plataforma de venda grava. Cupons da equipe não entram na contagem.</small>
+            <Button label="Adicionar tipo" icon="pi pi-plus" size="small" severity="secondary" text class="tipos__novo" @click="adicionaTipo" />
+          </fieldset>
 
           <label for="meta-palestrantes">Pessoas no palco</label>
           <InputNumber v-model="metas.palestrantes" input-id="meta-palestrantes" :min="1" :max="500" :invalid="Boolean(erros.meta_palestrantes)" />
@@ -278,5 +311,41 @@ async function salvaMetas() {
 
 .metas :deep(.p-progressbar) {
   height: 0.4rem;
+}
+
+.metas__tipos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  grid-column: 1 / -1;
+  padding: 0 0 0 var(--space-4);
+  margin: var(--space-2) 0 0;
+  list-style: none;
+  border-left: 2px solid var(--border-default);
+}
+
+.tipos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  margin: var(--space-3) 0;
+  border: 0;
+}
+
+.tipos legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.tipos__linha {
+  display: grid;
+  grid-template-columns: 1fr 8rem auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tipos__novo {
+  align-self: flex-start;
 }
 </style>

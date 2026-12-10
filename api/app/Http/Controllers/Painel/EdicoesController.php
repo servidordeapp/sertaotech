@@ -23,7 +23,7 @@ class EdicoesController extends Controller
     }
 
     /** Cada meta é de um módulo: quem não gerencia o módulo não mexe na meta dele. */
-    private const PERMISSAO_DA_META = ['meta_palestrantes' => 'palestrantes.gerir', 'meta_receita_centavos' => 'receitas.gerir', 'meta_inscritos' => 'inscricoes.tipo.participante'];
+    private const PERMISSAO_DA_META = ['meta_palestrantes' => 'palestrantes.gerir', 'meta_receita_centavos' => 'receitas.gerir', 'meta_inscritos' => 'inscricoes.tipo.participante', 'metas_ingressos' => 'inscricoes.tipo.participante'];
 
     /** Metas da edição, cadastradas pelo dashboard. Nulo apaga a meta. */
     public function metas(Request $request, Edicao $edicao): JsonResponse
@@ -37,12 +37,20 @@ class EdicoesController extends Controller
             abort_if($request->has($campo) && $usuario->cannot($permissao), 403);
         }
 
-        /** @var array<string, int|null> $metas */
+        /** @var array<string, mixed> $metas */
         $metas = $request->validate([
-            'meta_palestrantes'     => ['sometimes', 'nullable', 'integer', 'min:1', 'max:500'],
-            'meta_receita_centavos' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2000000000'],
-            'meta_inscritos'        => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
+            'meta_palestrantes'      => ['sometimes', 'nullable', 'integer', 'min:1', 'max:500'],
+            'meta_receita_centavos'  => ['sometimes', 'nullable', 'integer', 'min:1', 'max:2000000000'],
+            'meta_inscritos'         => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100000'],
+            'metas_ingressos'        => ['sometimes', 'nullable', 'array', 'max:20'],
+            'metas_ingressos.*.tipo' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
+            'metas_ingressos.*.meta' => ['required', 'integer', 'min:1', 'max:100000'],
         ]);
+
+        // Lista vazia é "sem meta por tipo", como null nas outras.
+        if (array_key_exists('metas_ingressos', $metas)) {
+            $metas['metas_ingressos'] = $metas['metas_ingressos'] ?: null;
+        }
 
         $edicao->update($metas);
 
