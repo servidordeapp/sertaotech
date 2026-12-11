@@ -88,7 +88,7 @@
 - [X] T026 [US2] Garantir o preenchimento de `tenant_id` nas criações já existentes: `Certificado::prepara` (`insertOrIgnore`) e demais `insert` em massa em `api/app/` passam `tenant_id`; ampliar `ArquiteturaDeTenantTest` (T007) para pegar `insert*` sem `tenant_id`
 - [X] T027 [US2] Escrever `docs/OPERACAO-MIGRACAO-TENANT.md` com o roteiro (expandir → preencher → verificar → ligar escopo → contrair), o ensaio na cópia, o ponto de retorno em cada passo e o aviso do passo sem volta fácil
 - [X] T028 [US2] Ensaiar na cópia da produção (T003) seguindo `quickstart.md` seção 3 e registrar o resultado (contagens, tempo, retorno testado) em `specs/003-multitenancy-plataforma/ensaio-migracao.md`
-- [ ] T029 [US2] 🚀 Rodar em produção: deploy do passo 1, `tenancy:migrar-sertaotech --dry-run`, `tenancy:migrar-sertaotech`, `tenancy:verificar`. **Confirmar com o responsável antes de rodar em produção** Antes de ligar o escopo: avisar os 2 usuários, **encerrar todas as sessões** (decidido: sem manter login) e cronometrar a indisponibilidade (CS-004)
+- [X] T029 [US2] 🚀 Rodar em produção (feito em 2026-12-11: dry-run, preenchimento e `tenancy:verificar --antes` OK; avisar usuários e encerrar sessões fica para o momento de ligar o escopo, Fase 4): deploy do passo 1, `tenancy:migrar-sertaotech --dry-run`, `tenancy:migrar-sertaotech`, `tenancy:verificar`. **Confirmar com o responsável antes de rodar em produção** Antes de ligar o escopo: avisar os 2 usuários, **encerrar todas as sessões** (decidido: sem manter login) e cronometrar a indisponibilidade (CS-004)
 
 **Checkpoint**: tenant 1 existe e é dono de tudo. Escopo ainda desligado.
 
