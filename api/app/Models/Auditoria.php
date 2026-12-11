@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\AceitaContextoDePlataforma;
+use App\Tenancy\PertenceAoTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
@@ -13,8 +15,9 @@ use Illuminate\Http\Request;
  * anonimização) ou sobre dinheiro (`orcamento.*`). Não tem update nem delete de
  * propósito.
  */
-class Auditoria extends Model
+class Auditoria extends Model implements AceitaContextoDePlataforma
 {
+    use PertenceAoTenant;
     public const UPDATED_AT = null;
 
     protected $guarded = [];

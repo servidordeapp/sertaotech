@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -31,6 +32,7 @@ use Illuminate\Support\Carbon;
  */
 class Ideia extends Model
 {
+    use PertenceAoTenant;
     public const TIPOS = ['ideia', 'acao'];
 
     public const CATEGORIAS = ['programacao', 'patrocinio', 'marketing', 'comunidade', 'infraestrutura', 'financeiro', 'outro'];

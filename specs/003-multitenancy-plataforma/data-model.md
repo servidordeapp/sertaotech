@@ -15,7 +15,9 @@ Chaves únicas compostas começam pelo `tenant_id`. `dateTime` (nunca `timestamp
 | id | id | |
 | slug | string(40) único | `[a-z0-9-]`, imutável depois de criado |
 | nome | string(120) | nome de exibição |
-| razao_social, cnpj | string null | entidade legal / emissor |
+| tipo_pessoa | string(2) | `pf` (CPF) ou `pj` (CNPJ); padrão `pj` |
+| razao_social | string null | entidade legal / emissor; nome completo do titular quando `pf` |
+| documento | text null, cifrado | CPF ou CNPJ, só dígitos. Vai ao gateway de pagamento no KYC. Cifrado em repouso (`encrypted`): sem busca nem único por ele |
 | responsavel_nome | string null | assina certificados quando a edição não define |
 | encarregado_nome, encarregado_email | string null | LGPD |
 | situacao | string(12) | `ativo`, `suspenso`, `encerrado` |

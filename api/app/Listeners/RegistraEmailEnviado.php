@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Tenancy\TenantAtual;
 use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Mime\Address;
@@ -18,7 +19,8 @@ class RegistraEmailEnviado
         // retentaria e a pessoa receberia o mesmo e-mail de novo.
         try {
             DB::table('emails_enviados')->insert([
-                'para' => implode(', ', array_map(
+                'tenant_id' => app(TenantAtual::class)->obter()?->getKey(),
+                'para'      => implode(', ', array_map(
                     fn (Address $destinatario): string => $destinatario->getAddress(),
                     $event->message->getTo(),
                 )),

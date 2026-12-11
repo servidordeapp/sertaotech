@@ -41,8 +41,11 @@ class BackupBanco implements ShouldQueue
     /** @return list<string> */
     public static function tabelas(): array
     {
-        // O MySQL lista cada tabela duas vezes; sem o unique o backup sairia em dobro.
-        return array_values(array_unique(array_diff(Schema::getTableListing(schemaQualified: false), self::IGNORADAS)));
+        // Sem o schema, o MySQL lista as tabelas de todos os bancos que o usuário enxerga
+        // (em dev: laravel, testing e cópias), e o backup sairia com tabela de outro banco.
+        $tabelas = Schema::getTableListing(schema: DB::getDatabaseName(), schemaQualified: false);
+
+        return array_values(array_unique(array_diff($tabelas, self::IGNORADAS)));
     }
 
     public function handle(): void

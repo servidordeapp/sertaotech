@@ -28,8 +28,8 @@
 ## Fase 1: Preparação
 
 - [X] T001 Emendar `.specify/memory/constitution.md` para 2.0.0 conforme `research.md` D18 (Contexto e Princípio VIII "Isolamento entre Tenants", Princípio III sem a dívida do ano único, relatório de impacto, versão e data) e conferir `.specify/templates/{plan,tasks,spec}-template.md` (gate VIII e tarefa de isolamento). **Aprovada pelo responsável em 2026-12-11 e aplicada (constituição 2.0.0).**
-- [ ] T002 Conferir a linha de base: `composer quality` (Pint, PHPStan 10, Pest) passa antes de mexer; anotar falhas preexistentes em `specs/003-multitenancy-plataforma/baseline.md`
-- [ ] T003 [P] Ensaiar o ambiente de migração: restaurar um dump da produção num banco local `sertaotech_copia` (documentar o comando em `specs/003-multitenancy-plataforma/quickstart.md` seção 3 se faltar)
+- [X] T002 Conferir a linha de base: `composer quality` (Pint, PHPStan 10, Pest) passa antes de mexer; anotar falhas preexistentes em `specs/003-multitenancy-plataforma/baseline.md`
+- [X] T003 [P] Ensaiar o ambiente de migração: restaurar um dump da produção num banco local `sertaotech_copia` (documentar o comando em `specs/003-multitenancy-plataforma/quickstart.md` seção 3 se faltar)
 
 ---
 
@@ -39,31 +39,31 @@
 
 ### Testes primeiro
 
-- [ ] T004 [P] Teste `api/tests/Feature/Tenancy/TenantAtualTest.php`: define, troca e limpa o tenant; consulta sem tenant com escopo ligado lança exceção; `semTenant()` restaura o contexto
-- [ ] T005 [P] Teste `api/tests/Feature/Tenancy/EscopoDeTenantTest.php`: com escopo ligado, modelo só enxerga o próprio tenant; `creating` preenche `tenant_id`; criar com tenant diferente do ativo é recusado
-- [ ] T006 [P] Teste `api/tests/Feature/Tenancy/ContextoDeFilaTest.php`: job enfileirado dentro de um tenant carrega `tenant_id` no payload e o restaura no `handle`; job sem `tenant_id` roda como tenant 1 com aviso em modo transição e falha depois
-- [ ] T007 [P] Teste de arquitetura `api/tests/Feature/Tenancy/ArquiteturaDeTenantTest.php`: toda tabela com coluna `tenant_id` tem modelo com `PertenceAoTenant`; nenhum `DB::table('<tabela com tenant>')` em `api/app` fora da lista de exceções (`BackupBanco`, `RestauraBackup`, comandos de tenancy)
+- [X] T004 [P] Teste `api/tests/Feature/Tenancy/TenantAtualTest.php`: define, troca e limpa o tenant; consulta sem tenant com escopo ligado lança exceção; `semTenant()` restaura o contexto
+- [X] T005 [P] Teste `api/tests/Feature/Tenancy/EscopoDeTenantTest.php`: com escopo ligado, modelo só enxerga o próprio tenant; `creating` preenche `tenant_id`; criar com tenant diferente do ativo é recusado
+- [X] T006 [P] Teste `api/tests/Feature/Tenancy/ContextoDeFilaTest.php`: job enfileirado dentro de um tenant carrega `tenant_id` no payload e o restaura no `handle`; job sem `tenant_id` roda como tenant 1 com aviso em modo transição e falha depois
+- [X] T007 [P] Teste de arquitetura `api/tests/Feature/Tenancy/ArquiteturaDeTenantTest.php`: toda tabela com coluna `tenant_id` tem modelo com `PertenceAoTenant`; nenhum `DB::table('<tabela com tenant>')` em `api/app` fora da lista de exceções (`BackupBanco`, `RestauraBackup`, comandos de tenancy)
 
 ### Mecanismo
 
-- [ ] T008 Criar `api/config/tenancy.php` (`modo`: `transicao|normal`, `escopo_ativo` por `TENANCY_ESCOPO`, `tenant_legado` slug `sertaotech`, `dominio_base` por `TENANCY_DOMINIO_BASE`, `host_plataforma` por `TENANCY_HOST_PLATAFORMA`) e documentar as variáveis em `api/.env.example`
-- [ ] T009 Criar `api/app/Tenancy/TenantAtual.php` (singleton no container: `definir`, `obter`, `exigir`, `limpar`, `executarComo(tenant, fn)`) e registrá-lo em `api/app/Providers/AppServiceProvider.php`
-- [ ] T010 Criar `api/app/Tenancy/TenantScope.php` e `api/app/Tenancy/PertenceAoTenant.php` (escopo global que lança sem tenant, `creating` preenche `tenant_id`, `Model::semTenant(fn)` como único escape) Contexto "plataforma" (`tenant_id` nulo) é aceito **somente** para `User` do superadmin no host da plataforma e para `Auditoria`; qualquer outro modelo sem tenant lança
-- [ ] T011 Criar `api/app/Tenancy/ContextoDeFila.php`: `Queue::createPayloadUsing` grava `tenant_id`; `Queue::before` restaura; `Queue::after` e `failing` limpam; registrar no `AppServiceProvider`
+- [X] T008 Criar `api/config/tenancy.php` (`modo`: `transicao|normal`, `escopo_ativo` por `TENANCY_ESCOPO`, `tenant_legado` slug `sertaotech`, `dominio_base` por `TENANCY_DOMINIO_BASE`, `host_plataforma` por `TENANCY_HOST_PLATAFORMA`) e documentar as variáveis em `api/.env.example`
+- [X] T009 Criar `api/app/Tenancy/TenantAtual.php` (singleton no container: `definir`, `obter`, `exigir`, `limpar`, `executarComo(tenant, fn)`) e registrá-lo em `api/app/Providers/AppServiceProvider.php`
+- [X] T010 Criar `api/app/Tenancy/TenantScope.php` e `api/app/Tenancy/PertenceAoTenant.php` (escopo global que lança sem tenant, `creating` preenche `tenant_id`, `Model::semTenant(fn)` como único escape) Contexto "plataforma" (`tenant_id` nulo) é aceito **somente** para `User` do superadmin no host da plataforma e para `Auditoria`; qualquer outro modelo sem tenant lança
+- [X] T011 Criar `api/app/Tenancy/ContextoDeFila.php`: `Queue::createPayloadUsing` grava `tenant_id`; `Queue::before` restaura; `Queue::after` e `failing` limpam; registrar no `AppServiceProvider`
 
 ### Banco (expandir)
 
-- [ ] T012 🚀 Migration `api/database/migrations/2026_12_14_100000_create_tenants_dominios_eventos.php`: `tenants`, `dominios` (host único global; `tenant_id` nulo = plataforma), `eventos`, `convites` conforme `data-model.md` seção 1 (`dateTime`, FKs `restrictOnDelete`)
-- [ ] T013 🚀 Migration `api/database/migrations/2026_12_14_110000_add_tenant_id_nulavel.php`: `tenant_id` nulável e indexado em `edicoes`, `pessoas`, `waitlist_entries`, `participantes`, `palestrantes`, `slots`, `ideias`, `ideia_votos`, `ideia_comentarios`, `orcamento_receitas`, `orcamento_despesas`, `certificados`, `feedbacks_patrocinadores`, `avisos_certificado`, `auditorias`, `emails_enviados`, `codigos_acesso`, `sessoes_participante`, `perfis`, `users` (nulo em `users` e `auditorias` = plataforma)
-- [ ] T014 🚀 Migration `api/database/migrations/2026_12_14_120000_expandir_edicoes_perfis_users.php`: `edicoes` (+`evento_id`, `slug`, `nome`, `numero`, `inicio`, `fim`, `local`, `cidade`, `uf`, `fuso`, `capacidade`, `situacao`, todas nuláveis; `ano` continua único por ora), `perfis.eh_admin` (default false), `users.superadmin` (default false), `auditorias.via_plataforma`, `emails_enviados.edicao_id`
-- [ ] T015 [P] Criar `api/app/Models/{Tenant,Dominio,Evento}.php` (relações, `situacao`, escopos) e `api/database/factories/{Tenant,Evento}Factory.php`
-- [ ] T016 [P] Criar `api/app/Models/AvisoCertificado.php` e `api/app/Models/EmailEnviado.php` (hoje só `DB::table`) com factories, para poderem usar a trait
+- [X] T012 🚀 Migration `api/database/migrations/2026_12_14_100000_create_tenants_dominios_eventos.php`: `tenants`, `dominios` (host único global; `tenant_id` nulo = plataforma), `eventos`, `convites` conforme `data-model.md` seção 1 (`dateTime`, FKs `restrictOnDelete`)
+- [X] T013 🚀 Migration `api/database/migrations/2026_12_14_110000_add_tenant_id_nulavel.php`: `tenant_id` nulável e indexado em `edicoes`, `pessoas`, `waitlist_entries`, `participantes`, `palestrantes`, `slots`, `ideias`, `ideia_votos`, `ideia_comentarios`, `orcamento_receitas`, `orcamento_despesas`, `certificados`, `feedbacks_patrocinadores`, `avisos_certificado`, `auditorias`, `emails_enviados`, `codigos_acesso`, `sessoes_participante`, `perfis`, `users` (nulo em `users` e `auditorias` = plataforma)
+- [X] T014 🚀 Migration `api/database/migrations/2026_12_14_120000_expandir_edicoes_perfis_users.php`: `edicoes` (+`evento_id`, `slug`, `nome`, `numero`, `inicio`, `fim`, `local`, `cidade`, `uf`, `fuso`, `capacidade`, `situacao`, todas nuláveis; `ano` continua único por ora), `perfis.eh_admin` (default false), `users.superadmin` (default false), `auditorias.via_plataforma`, `emails_enviados.edicao_id`
+- [X] T015 [P] Criar `api/app/Models/{Tenant,Dominio,Evento}.php` (relações, `situacao`, escopos) e `api/database/factories/{Tenant,Evento}Factory.php`
+- [X] T016 [P] Criar `api/app/Models/AvisoCertificado.php` e `api/app/Models/EmailEnviado.php` (hoje só `DB::table`) com factories, para poderem usar a trait
 
 ### Aplicar a trait
 
-- [ ] T017 Aplicar `PertenceAoTenant` aos modelos de negócio em `api/app/Models/` (Auditoria, AvisoCertificado, Certificado, CodigoDeAcesso, Despesa, Edicao, EmailEnviado, FeedbackPatrocinador, Ideia, IdeiaComentario, Palestrante, Participante, Perfil, Pessoa, Receita, SessaoParticipante, Slot, WaitlistEntry, o modelo de voto de ideia, criando-o se não existir, e **User**). `User` e `Auditoria` aceitam o contexto "plataforma" (`tenant_id IS NULL`); os demais lançam sem tenant. Escopo desligado por `tenancy.escopo_ativo`
-- [ ] T018 Ajustar `api/tests/Pest.php` e `api/tests/TestCase.php`: helper `comTenant($tenant, fn)`, `criaTenant()` e ligar `escopo_ativo` nos testes; remover a dependência de "edição 2026 vinda da migration" em `api/database/factories/{Participante,Certificado,FeedbackPatrocinador}Factory.php` (cada uma cria tenant, evento e edição)
-- [ ] T019 Rodar `composer quality` e corrigir; conferir que a suíte antiga continua verde com o escopo desligado
+- [X] T017 Aplicar `PertenceAoTenant` aos modelos de negócio em `api/app/Models/` (Auditoria, AvisoCertificado, Certificado, CodigoDeAcesso, Despesa, Edicao, EmailEnviado, FeedbackPatrocinador, Ideia, IdeiaComentario, Palestrante, Participante, Perfil, Pessoa, Receita, SessaoParticipante, Slot, WaitlistEntry, o modelo de voto de ideia, criando-o se não existir, e **User**). `User` e `Auditoria` aceitam o contexto "plataforma" (`tenant_id IS NULL`); os demais lançam sem tenant. Escopo desligado por `tenancy.escopo_ativo`
+- [X] T018 Ajustar `api/tests/Pest.php` e `api/tests/TestCase.php`: helper `comTenant($tenant, fn)`, `criaTenant()` e ligar `escopo_ativo` nos testes; remover a dependência de "edição 2026 vinda da migration" em `api/database/factories/{Participante,Certificado,FeedbackPatrocinador}Factory.php` (cada uma cria tenant, evento e edição)
+- [X] T019 Rodar `composer quality` e corrigir; conferir que a suíte antiga continua verde com o escopo desligado
 
 **Checkpoint**: mecanismo pronto, nada muda para o usuário. Pode ser implantado (passo 1 da ordem de implantação).
 
@@ -76,18 +76,18 @@
 
 ### Testes primeiro
 
-- [ ] T020 [P] [US2] Teste `api/tests/Feature/Tenancy/MigrarSertaoTechTest.php`: o comando é idempotente (rodar duas vezes não duplica), preenche `tenant_id` em todas as tabelas da seção 2 de `data-model.md` (**todos os usuários atuais ficam no tenant 1**), cria tenant 1, evento, 3 edições (slug = ano), 4 domínios e `perfis.eh_admin` onde `nome = 'admin'`
-- [ ] T021 [P] [US2] Teste `api/tests/Feature/Tenancy/VerificarTenancyTest.php`: `tenancy:verificar` falha com linha sem dono, com contagem divergente e com `tenant_id` do filho diferente do da edição
-- [ ] T022 [P] [US2] Teste `api/tests/Feature/Tenancy/RetornoDaMigracaoTest.php`: o código novo com o escopo **desligado** funciona sobre dados sem `tenant_id` (retorno seguro); durante o backfill, criar inscrição não perde dono
+- [X] T020 [P] [US2] Teste `api/tests/Feature/Tenancy/MigrarSertaoTechTest.php`: o comando é idempotente (rodar duas vezes não duplica), preenche `tenant_id` em todas as tabelas da seção 2 de `data-model.md` (**todos os usuários atuais ficam no tenant 1**), cria tenant 1, evento, 3 edições (slug = ano), 4 domínios e `perfis.eh_admin` onde `nome = 'admin'`
+- [X] T021 [P] [US2] Teste `api/tests/Feature/Tenancy/VerificarTenancyTest.php`: `tenancy:verificar` falha com linha sem dono, com contagem divergente e com `tenant_id` do filho diferente do da edição
+- [X] T022 [P] [US2] Teste `api/tests/Feature/Tenancy/RetornoDaMigracaoTest.php`: o código novo com o escopo **desligado** funciona sobre dados sem `tenant_id` (retorno seguro); durante o backfill, criar inscrição não perde dono
 
 ### Implementação
 
-- [ ] T023 [US2] Criar `api/app/Console/Commands/TenancyMigrarSertaoTech.php` (`--dry-run`, passos idempotentes e retomáveis, backfill em lotes com `UPDATE … WHERE tenant_id IS NULL LIMIT n`, relatório). Dados do tenant 1 saem de `config/certificados.php`, do `.env` (`CERTIFICADO_*`) e de `data-model.md` seção 5, **não** de migration de esquema (RF-035)
-- [ ] T024 [US2] Criar `api/app/Console/Commands/TenancyVerificar.php`: contagem por tabela (antes/depois, via `--antes=arquivo.json`), `COUNT(*) WHERE tenant_id IS NULL`, invariante filho-edição-evento-tenant, amostra de 20 certificados (`codigo`, `pdf_sha256`), hosts de `dominios`; sai com erro se algo falhar
-- [ ] T025 [US2] Criar `api/app/Tenancy/ResolveTenant.php` (parte 1): resolve tenant pelo **host** em `dominios` e, em modo transição sem tenant 1 preenchido ainda, deixa o contexto vazio sem lançar (escopo desligado); registrar no grupo `api` em `api/bootstrap/app.php` **antes** da sessão
-- [ ] T026 [US2] Garantir o preenchimento de `tenant_id` nas criações já existentes: `Certificado::prepara` (`insertOrIgnore`) e demais `insert` em massa em `api/app/` passam `tenant_id`; ampliar `ArquiteturaDeTenantTest` (T007) para pegar `insert*` sem `tenant_id`
-- [ ] T027 [US2] Escrever `docs/OPERACAO-MIGRACAO-TENANT.md` com o roteiro (expandir → preencher → verificar → ligar escopo → contrair), o ensaio na cópia, o ponto de retorno em cada passo e o aviso do passo sem volta fácil
-- [ ] T028 [US2] Ensaiar na cópia da produção (T003) seguindo `quickstart.md` seção 3 e registrar o resultado (contagens, tempo, retorno testado) em `specs/003-multitenancy-plataforma/ensaio-migracao.md`
+- [X] T023 [US2] Criar `api/app/Console/Commands/TenancyMigrarSertaoTech.php` (`--dry-run`, passos idempotentes e retomáveis, backfill em lotes com `UPDATE … WHERE tenant_id IS NULL LIMIT n`, relatório). Dados do tenant 1 saem de `config/certificados.php`, do `.env` (`CERTIFICADO_*`) e de `data-model.md` seção 5, **não** de migration de esquema (RF-035)
+- [X] T024 [US2] Criar `api/app/Console/Commands/TenancyVerificar.php`: contagem por tabela (antes/depois, via `--antes=arquivo.json`), `COUNT(*) WHERE tenant_id IS NULL`, invariante filho-edição-evento-tenant, amostra de 20 certificados (`codigo`, `pdf_sha256`), hosts de `dominios`; sai com erro se algo falhar
+- [X] T025 [US2] Criar `api/app/Tenancy/ResolveTenant.php` (parte 1): resolve tenant pelo **host** em `dominios` e, em modo transição sem tenant 1 preenchido ainda, deixa o contexto vazio sem lançar (escopo desligado); registrar no grupo `api` em `api/bootstrap/app.php` **antes** da sessão
+- [X] T026 [US2] Garantir o preenchimento de `tenant_id` nas criações já existentes: `Certificado::prepara` (`insertOrIgnore`) e demais `insert` em massa em `api/app/` passam `tenant_id`; ampliar `ArquiteturaDeTenantTest` (T007) para pegar `insert*` sem `tenant_id`
+- [X] T027 [US2] Escrever `docs/OPERACAO-MIGRACAO-TENANT.md` com o roteiro (expandir → preencher → verificar → ligar escopo → contrair), o ensaio na cópia, o ponto de retorno em cada passo e o aviso do passo sem volta fácil
+- [X] T028 [US2] Ensaiar na cópia da produção (T003) seguindo `quickstart.md` seção 3 e registrar o resultado (contagens, tempo, retorno testado) em `specs/003-multitenancy-plataforma/ensaio-migracao.md`
 - [ ] T029 [US2] 🚀 Rodar em produção: deploy do passo 1, `tenancy:migrar-sertaotech --dry-run`, `tenancy:migrar-sertaotech`, `tenancy:verificar`. **Confirmar com o responsável antes de rodar em produção** Antes de ligar o escopo: avisar os 2 usuários, **encerrar todas as sessões** (decidido: sem manter login) e cronometrar a indisponibilidade (CS-004)
 
 **Checkpoint**: tenant 1 existe e é dono de tudo. Escopo ainda desligado.

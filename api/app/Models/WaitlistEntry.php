@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Database\Factories\WaitlistEntryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  */
 class WaitlistEntry extends Model
 {
+    use PertenceAoTenant;
     /** @use HasFactory<WaitlistEntryFactory> */
     use HasFactory;
 

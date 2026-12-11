@@ -17,8 +17,8 @@ class ParticipanteFactory extends Factory
     public function definition(): array
     {
         return [
-            // A edição de 2026 vem da migration do orçamento.
-            'edicao_id'      => fn (): mixed => Edicao::query()->where('ano', 2026)->value('id'),
+            // A edição de 2026 que a migration do orçamento cria; sem ela (tenant novo), cria uma.
+            'edicao_id'      => fn (): mixed => Edicao::query()->where('ano', 2026)->value('id') ?? Edicao::factory()->create()->getKey(),
             'ingresso'       => fake()->unique()->bothify('????-##-####'),
             'pedido'         => fake()->bothify('##??##???#'),
             'nome'           => fake()->name(),

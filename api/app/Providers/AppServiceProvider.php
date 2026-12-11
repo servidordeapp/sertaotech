@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\User;
+use App\Tenancy\ContextoDeFila;
+use App\Tenancy\TenantAtual;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(TenantAtual::class);
     }
 
     /**
@@ -27,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        ContextoDeFila::registrar();
+
         // Admin passa por tudo, inclusive permissão que ainda vai nascer.
         Gate::before(fn (User $usuario): ?bool => $usuario->ehAdmin() ? true : null);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Database\Factories\IdeiaComentarioFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class IdeiaComentario extends Model
 {
+    use PertenceAoTenant;
     /** @use HasFactory<IdeiaComentarioFactory> */
     use HasFactory;
 

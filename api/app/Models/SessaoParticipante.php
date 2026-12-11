@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Database\Factories\SessaoParticipanteFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,6 +27,7 @@ use Illuminate\Support\Str;
  */
 class SessaoParticipante extends Model
 {
+    use PertenceAoTenant;
     /** @use HasFactory<SessaoParticipanteFactory> */
     use HasFactory;
 

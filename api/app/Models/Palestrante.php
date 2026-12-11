@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\TemFoto;
+use App\Tenancy\PertenceAoTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  */
 class Palestrante extends Model
 {
+    use PertenceAoTenant;
     use TemFoto;
 
     /** Etapas do funil, na ordem. */

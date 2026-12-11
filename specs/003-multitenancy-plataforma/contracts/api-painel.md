@@ -10,7 +10,7 @@
 | Método e caminho | Função | RF |
 |---|---|---|
 | `GET /plataforma/tenants` | Lista tenants com situação e contagens | 18 |
-| `POST /plataforma/tenants` | Cria tenant: `{nome, slug, razao_social?, cnpj?, admin_nome, admin_email}`; registra `{slug}.<base>` em `dominios`, aplica o modelo padrão e envia convite ao administrador (link no subdomínio) | 19, 27 |
+| `POST /plataforma/tenants` | Cria tenant: `{nome, slug, tipo_pessoa (`pf`|`pj`), razao_social?, documento? (CPF ou CNPJ, validado pelo dígito conforme o tipo), admin_nome, admin_email}`; registra `{slug}.<base>` em `dominios`, aplica o modelo padrão e envia convite ao administrador (link no subdomínio) | 19, 27 |
 | `POST /plataforma/tenants/{tenant}/dominios` | **Fase futura** (domínio próprio); não implementar agora | — |
 | `PATCH /plataforma/tenants/{tenant}` | Edita dados e `situacao` (`ativo`, `suspenso`, `encerrado`) | 11 |
 | `GET /plataforma/tenants/{tenant}/exportacoes` | Exportações do tenant | 31 |

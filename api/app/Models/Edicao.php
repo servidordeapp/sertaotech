@@ -4,16 +4,23 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
+use Database\Factories\EdicaoFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property int|null $tenant_id
  * @property int $ano
  * @property list<array{tipo: string, meta: int}>|null $metas_ingressos
  */
 class Edicao extends Model
 {
+    /** @use HasFactory<EdicaoFactory> */
+    use HasFactory;
+    use PertenceAoTenant;
     /** O evento é em Parnaíba: "hoje" e "vencido" são os de lá, não os do UTC do banco. */
     public const FUSO = 'America/Fortaleza';
 

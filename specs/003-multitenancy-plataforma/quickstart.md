@@ -37,7 +37,14 @@ tenant A e conferir que o registro do tenant B não mudou (cenário 1.1).
 
 ## 3. Migração do Sertão Tech (História 2, CS-002 a CS-004)
 
-Ensaio na cópia da produção:
+Ensaio na cópia da produção. Restaurar o backup do bucket num banco **local** (nunca apontar o
+`.env` para a produção), com o banco no esquema **de antes** da spec (`migrate` até a migration
+`2026_12_11_130000`) e só depois rodar os passos abaixo:
+
+```text
+docker compose exec api php artisan backup:restaurar [backup/backup-AAAA-MM-DD_HH-MM-SS.csv] --force
+```
+
 
 ```text
 php artisan migrate                                  # expandir (colunas nuláveis, tabelas novas)

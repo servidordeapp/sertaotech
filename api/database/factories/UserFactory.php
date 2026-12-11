@@ -59,7 +59,7 @@ class UserFactory extends Factory
     {
         $criado = parent::create($attributes, $parent);
 
-        $perfil = Perfil::query()->where('nome', $this->perfilNome)->first();
+        $perfil = $this->perfilNome === '' ? null : Perfil::query()->where('nome', $this->perfilNome)->first();
 
         if ($perfil !== null) {
             collect($criado instanceof Model ? [$criado] : $criado)->each(fn (User $usuario) => $usuario->sincronizaPerfis([$perfil->id]));

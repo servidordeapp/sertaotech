@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Concerns\TemAnexo;
+use App\Tenancy\PertenceAoTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  */
 class Despesa extends Model
 {
+    use PertenceAoTenant;
     use TemAnexo;
 
     public const STATUS = ['planejado', 'comprometido', 'pago'];

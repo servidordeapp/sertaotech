@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -45,6 +46,7 @@ use LogicException;
  */
 class Certificado extends Model
 {
+    use PertenceAoTenant;
     /** @use HasFactory<CertificadoFactory> */
     use HasFactory;
 
@@ -184,6 +186,7 @@ class Certificado extends Model
 
             foreach ($tipos as $tipo => $carga) {
                 $linhas[] = [
+                    'tenant_id'       => $edicao->tenant_id,
                     'edicao_id'       => $edicao->id,
                     'participante_id' => $participante->id,
                     'pessoa_id'       => $participante->pessoa_id,

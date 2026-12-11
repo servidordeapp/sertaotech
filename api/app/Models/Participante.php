@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Database\Factories\ParticipanteFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -22,6 +23,7 @@ use Illuminate\Support\Carbon;
  */
 class Participante extends Model
 {
+    use PertenceAoTenant;
     /** @use HasFactory<ParticipanteFactory> */
     use HasFactory;
 

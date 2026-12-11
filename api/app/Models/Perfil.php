@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /** Conjunto de permissões que se atribui a usuários. `admin` é protegido e tem acesso total. */
 class Perfil extends Model
 {
+    use PertenceAoTenant;
     public const ADMIN = 'admin';
 
     protected $table = 'perfis';

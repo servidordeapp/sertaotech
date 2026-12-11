@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\Tenant;
+use App\Tenancy\TenantAtual;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -19,6 +21,10 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
  // ->use(RefreshDatabase::class)
     ->in('Feature');
+
+// A suíte de tenancy roda com o escopo ligado; o resto, como antes da migração.
+pest()->beforeEach(fn () => config(['tenancy.escopo_ativo' => true]))
+    ->in('Feature/Tenancy', 'Feature/Isolamento');
 
 /*
 |--------------------------------------------------------------------------
@@ -46,7 +52,19 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** @param array<string, mixed> $atributos */
+function criaTenant(array $atributos = []): Tenant
 {
-    // ..
+    return Tenant::factory()->create($atributos);
+}
+
+/**
+ * @template T
+ *
+ * @param  Closure(): T  $fn
+ * @return T
+ */
+function comTenant(Tenant $tenant, Closure $fn): mixed
+{
+    return app(TenantAtual::class)->executarComo($tenant, $fn);
 }

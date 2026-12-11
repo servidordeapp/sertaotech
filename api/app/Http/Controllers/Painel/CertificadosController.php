@@ -122,6 +122,7 @@ class CertificadosController extends Controller
         $enfileirados = 0;
         foreach ($emails as $email) {
             $inseriu = DB::table('avisos_certificado')->insertOrIgnore([
+                'tenant_id'  => $edicao->tenant_id,
                 'edicao_id'  => $edicao->id,
                 'email'      => $email,
                 'created_at' => now(),

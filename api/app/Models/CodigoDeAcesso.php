@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Tenancy\PertenceAoTenant;
 use Database\Factories\CodigoDeAcessoFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Hash;
  */
 class CodigoDeAcesso extends Model
 {
+    use PertenceAoTenant;
     /** @use HasFactory<CodigoDeAcessoFactory> */
     use HasFactory;
 

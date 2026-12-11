@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\TemFoto;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Tenancy\AceitaContextoDePlataforma;
+use App\Tenancy\PertenceAoTenant;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,8 +21,9 @@ use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'email', 'password', 'foto_caminho'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements AceitaContextoDePlataforma
 {
+    use PertenceAoTenant;
     /** @use HasFactory<UserFactory> */
     use HasFactory;
     use TemFoto;
