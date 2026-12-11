@@ -73,6 +73,8 @@ espelha o CI e roda dentro do container `api`. Funcionalidade nova MUST ter test
 caminho feliz, validação, permissão e edição fechada. Teste MUST NOT depender de extensão
 ausente na imagem Docker ou no CI (já houve o caso do GD). Verificar por tinker o que o teste
 cobre está proibido.
+Mudança no painel MUST ter teste Vitest (`npm test`) e, quando cruzar telas ou tenants, Playwright
+(`npm run test:e2e`). Instalação das ferramentas: README, seção "Ferramentas de teste".
 
 ### V. Simplicidade (YAGNI)
 Reutilizar o que existe antes de criar. Abstração, configuração ou dependência nova exige

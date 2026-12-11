@@ -75,6 +75,24 @@ docker compose exec api php artisan migrate    # migrações
 docker compose exec api php artisan tinker     # console
 ```
 
+### Ferramentas de teste (instalar uma vez)
+
+Exceção ao "só Docker": os testes do painel e o e2e rodam no host, porque o
+Playwright precisa de um navegador real. A api (Pest, Pint, PHPStan, pcov) já
+vem na imagem `api`.
+
+```bash
+sudo apt-get update && sudo apt-get install -y jq   # lê JSON da api nos testes de contrato
+cd painel && npm install                            # Vitest, Vue Test Utils, jsdom, Playwright
+npx playwright install --with-deps chromium         # navegador + libs do sistema (WSL/Linux)
+```
+
+```bash
+cd painel && npm test           # Vitest (unidade/componente)
+cd painel && npm run test:e2e   # Playwright (precisa do `docker compose up -d`)
+docker compose exec api composer quality
+```
+
 Dois detalhes medidos em 2026-11-03, não adivinhados:
 
 - **A imagem é `node:24-bookworm-slim`, não Alpine.** O `package-lock.json` foi
