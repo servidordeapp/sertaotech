@@ -90,7 +90,8 @@ elo entre eles é só o e-mail.
 - Remover metadados EXIF das fotos de palestrantes antes de guardar.
 - Código que assume uma edição por ano (`edicoes.ano` único, rota
   `{edicao:ano}`, "edição atual = maior ano", certificados configurados por
-  ano). O evento pode ter mais de uma edição no mesmo ano.
+  ano). O evento pode ter mais de uma edição no mesmo ano, e o produtor pode ter mais de um
+  evento no mesmo ano.
 - Telas novas (funil de palestrantes, barra lateral) foram validadas por build e
   testes, não por uso no navegador.
 

@@ -110,14 +110,16 @@ administrador dele, e cadastrar um evento, uma edição e uma pessoa, sem tocar 
 
 O administrador do tenant cria e edita **eventos** (a marca recorrente) e **edições** (cada
 ocorrência), informando nome, número, datas, local, cidade, UF, fuso horário, capacidade e
-situação. Pode haver mais de uma edição no mesmo ano, e a edição não é identificada só pelo
-ano. A edição "atual" é a em andamento ou, na falta, a próxima por data.
+situação. O produtor pode ter mais de um evento (marcas diferentes) e realizá-los no mesmo
+ano, e cada evento pode ter mais de uma edição no ano; a edição não é identificada só pelo
+ano. A edição "atual" é a em andamento ou, na falta, a próxima por data, **por evento**.
 
 **Por que esta prioridade**: sem isso o tenant novo não consegue operar sozinho, e a
 dívida registrada na constituição (Princípio III) precisa ser paga por esta especificação.
 
-**Teste independente**: criar duas edições do mesmo evento no mesmo ano, alternar entre elas
-no painel e conferir que dashboards, listas e links respeitam cada uma.
+**Teste independente**: criar duas edições do mesmo evento no mesmo ano e uma edição de um
+segundo evento do mesmo produtor, também no mesmo ano; alternar entre elas no painel e
+conferir que dashboards, listas e links respeitam cada uma.
 
 **Cenários de aceitação**:
 
@@ -132,6 +134,9 @@ no painel e conferir que dashboards, listas e links respeitam cada uma.
    **Então** cada um enxerga só as suas, e a "atual" de um não afeta o outro.
 5. **Dado** a edição, **Quando** o horário de "hoje" ou "vencido" é calculado, **Então**
    usa o fuso da edição, e não um fuso fixo no sistema.
+6. **Dado** um produtor com dois eventos que acontecem no mesmo ano, **Quando** o usuário
+   troca de evento, **Então** o seletor mostra as edições daquele evento, a "atual" é a dele
+   (a de um evento não muda a do outro) e os dados de um não aparecem no outro.
 
 ---
 
@@ -325,7 +330,7 @@ continua enviando; exportar os dados do B e conferir que não há linha do A.
 - **RF-012**: O painel MUST permitir criar, editar e encerrar eventos e edições (nome,
   número, datas, local, cidade, UF, fuso, capacidade, situação), sem migration.
 - **RF-013**: A edição MUST ser identificada sem ambiguidade por algo além do ano; podem
-  existir várias no mesmo ano.
+  existir várias no mesmo ano, do mesmo evento ou de eventos diferentes do mesmo produtor.
 - **RF-014**: "Edição atual" MUST ser a em andamento ou, na falta, a próxima por data, por
   evento; edição encerrada MUST ser somente leitura, exceto para o administrador.
 - **RF-015**: Cálculos de "hoje", "vencido" e "ontem" MUST usar o fuso da edição ou do

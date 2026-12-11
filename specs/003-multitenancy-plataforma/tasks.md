@@ -174,8 +174,8 @@
 
 ### Testes primeiro
 
-- [ ] T070 [P] [US4] Teste `api/tests/Feature/Painel/EventosEEdicoesTest.php`: criar/editar evento e edição, `slug` único por evento, duas edições no mesmo ano, encerrada só admin, permissão por papel, validação com mensagem no campo
-- [ ] T071 [P] [US4] Teste `api/tests/Feature/Painel/EdicaoAtualTest.php`: "atual" = em andamento, senão próxima por data, por evento; `anterior()` por data; tenants diferentes não interferem
+- [ ] T070 [P] [US4] Teste `api/tests/Feature/Painel/EventosEEdicoesTest.php`: criar/editar evento e edição, `slug` único por evento, duas edições no mesmo ano, dois eventos do mesmo tenant com edição no mesmo ano (mesmo `slug` permitido em eventos diferentes), encerrada só admin, permissão por papel, validação com mensagem no campo
+- [ ] T071 [P] [US4] Teste `api/tests/Feature/Painel/EdicaoAtualTest.php`: "atual" = em andamento, senão próxima por data, **por evento** (dois eventos do mesmo tenant no mesmo ano têm cada um a sua atual); `anterior()` por data; tenants diferentes não interferem
 - [ ] T072 [P] [US4] Teste `api/tests/Feature/Painel/FusoDaEdicaoTest.php`: "hoje", "vencido" e "ontem" usam o fuso da edição (dashboards, métricas, despesas)
 
 ### Implementação
