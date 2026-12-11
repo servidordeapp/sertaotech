@@ -47,6 +47,15 @@ class DashboardAdminController extends Controller
                 'contratado'       => $this->numero($comercial, 'funil.contratado'),
                 'ingressos'        => $this->ingressos($edicao),
             ],
+            'financeiro' => [
+                'saldo_projetado'      => $this->numero($financeiro, 'totais.saldo_projetado'),
+                'margem'               => $this->margem($financeiro),
+                'caixa'                => $this->numero($financeiro, 'totais.caixa'),
+                'receita_recebida'     => $this->numero($financeiro, 'totais.receita_recebida'),
+                'despesa_paga'         => $this->numero($financeiro, 'totais.despesa_paga'),
+                'despesa_comprometida' => $this->numero($financeiro, 'totais.despesa_comprometida'),
+                'despesa_orcada'       => $this->numero($financeiro, 'totais.despesa_orcada'),
+            ],
             'areas' => [
                 'curadoria' => [
                     'contatos_a_fazer' => $this->numero($curadoria, 'palestrantes.contatos_total'),
@@ -63,7 +72,6 @@ class DashboardAdminController extends Controller
                     'despesas_a_pagar'   => $this->numero($financeiro, 'despesas.a_pagar_total'),
                     'receitas_atrasadas' => $this->numero($financeiro, 'receitas.atrasadas_total'),
                     'sem_comprovante'    => $this->numero($financeiro, 'despesas.sem_comprovante'),
-                    'saldo_projetado'    => $this->numero($financeiro, 'totais.saldo_projetado'),
                 ],
             ],
             'lista_de_espera' => $this->listaDeEspera($hoje),
@@ -91,6 +99,18 @@ class DashboardAdminController extends Controller
         $valor = Arr::get($dados, $caminho);
 
         return is_int($valor) ? $valor : 0;
+    }
+
+    /**
+     * Null quando não há receita contratada: sem ela não existe margem.
+     *
+     * @param array<string, mixed> $dados
+     */
+    private function margem(array $dados): ?float
+    {
+        $valor = Arr::get($dados, 'totais.margem');
+
+        return is_float($valor) || is_int($valor) ? (float) $valor : null;
     }
 
     private function usuario(Request $request): User

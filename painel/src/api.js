@@ -72,7 +72,7 @@ export function salvaArquivo(blob, nome) {
 export function baixaExport(parametros) {
   const carimbo = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
 
-  return baixa(`/api/painel/inscricoes/export?${new URLSearchParams(parametros)}`, `inscricoes-${carimbo}.csv`, 'text/csv');
+  return baixa(`/api/painel/inscricoes/export?${new URLSearchParams(parametros)}`, `lista-de-espera-${carimbo}.csv`, 'text/csv');
 }
 
 export function baixaAnexo(caminho, nome) {

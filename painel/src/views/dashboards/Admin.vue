@@ -97,6 +97,7 @@ const areas = computed(() => {
 const pendentes = computed(() => areas.value.flatMap((a) => a.itens).filter((i) => i.alerta).reduce((soma, i) => soma + i.total, 0));
 const crescimento = computed(() => dados.value.lista_de_espera.ultimos_7_dias - dados.value.lista_de_espera.semana_anterior);
 const pctEmail = computed(() => Math.min(100, Math.round((dados.value.emails.hoje / (dados.value.emails.limite_diario || 1)) * 100)));
+const margem = computed(() => (dados.value.financeiro.margem == null ? null : `${(dados.value.financeiro.margem * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`));
 const rotuloDaAcao = (acao) => ACOES[acao] ?? acao;
 const pct = (valor, meta) => (meta ? Math.min(100, Math.round((valor / meta) * 100)) : 0);
 
@@ -159,6 +160,13 @@ async function salvaMetas() {
         </article>
 
         <article class="cartao numero">
+          <h2 class="eyebrow numero__rotulo">Ingressos vendidos</h2>
+          <strong class="numero__valor">{{ dados.metas.ingressos.vendidos }}<small v-if="dados.metas.inscritos"> de {{ dados.metas.inscritos }}</small></strong>
+          <ProgressBar v-if="dados.metas.inscritos" :value="pct(dados.metas.ingressos.vendidos, dados.metas.inscritos)" :show-value="false" aria-label="Progresso da meta de ingressos" />
+          <small v-else class="apoio">Sem meta definida</small>
+        </article>
+
+        <article class="cartao numero">
           <h2 class="eyebrow numero__rotulo">Pendências</h2>
           <strong class="numero__valor" :class="{ atrasado: pendentes }">{{ pendentes }}</strong>
           <small class="apoio">negociações paradas, ideias e pagamentos atrasados</small>
@@ -176,6 +184,40 @@ async function salvaMetas() {
           <small v-if="dados.acesso.sem_perfil" class="apoio atrasado">{{ dados.acesso.sem_perfil }} sem perfil (sem acesso)</small>
           <RouterLink v-else :to="{ name: 'usuarios' }" class="apoio">Gerenciar usuários</RouterLink>
         </article>
+      </section>
+
+      <section class="financeiro" aria-labelledby="titulo-financeiro">
+        <header class="financeiro__topo">
+          <h2 id="titulo-financeiro" class="eyebrow">Financeiro · edição {{ ano }}</h2>
+          <RouterLink :to="para('orcamento')" class="apoio">Abrir o orçamento</RouterLink>
+        </header>
+
+        <div class="numeros">
+          <article class="cartao numero">
+            <h3 class="eyebrow numero__rotulo">Saldo projetado</h3>
+            <strong class="numero__valor" :class="{ atrasado: dados.financeiro.saldo_projetado < 0 }">{{ brl(dados.financeiro.saldo_projetado) }}</strong>
+            <small class="apoio">{{ margem ? `margem de ${margem}` : 'sem receita contratada' }} · contratado − orçado</small>
+          </article>
+
+          <article class="cartao numero">
+            <h3 class="eyebrow numero__rotulo">Caixa</h3>
+            <strong class="numero__valor" :class="{ atrasado: dados.financeiro.caixa < 0 }">{{ brl(dados.financeiro.caixa) }}</strong>
+            <small class="apoio">{{ brl(dados.financeiro.receita_recebida) }} recebidos − {{ brl(dados.financeiro.despesa_paga) }} pagos</small>
+          </article>
+
+          <article class="cartao numero">
+            <h3 class="eyebrow numero__rotulo">Despesa comprometida</h3>
+            <strong class="numero__valor">{{ brl(dados.financeiro.despesa_comprometida) }}<small> de {{ brl(dados.financeiro.despesa_orcada) }}</small></strong>
+            <ProgressBar :value="pct(dados.financeiro.despesa_comprometida, dados.financeiro.despesa_orcada)" :show-value="false" aria-label="Parte do orçado já comprometida" />
+          </article>
+
+          <article class="cartao numero">
+            <h3 class="eyebrow numero__rotulo">Receita contratada</h3>
+            <strong class="numero__valor">{{ brl(dados.metas.contratado) }}<small v-if="dados.metas.receita_centavos"> de {{ brl(dados.metas.receita_centavos) }}</small></strong>
+            <ProgressBar v-if="dados.metas.receita_centavos" :value="pct(dados.metas.contratado, dados.metas.receita_centavos)" :show-value="false" aria-label="Progresso da meta de patrocínio" />
+            <small v-else class="apoio">Sem meta definida</small>
+          </article>
+        </div>
       </section>
 
       <div class="colunas">
@@ -307,6 +349,19 @@ async function salvaMetas() {
 <style scoped>
 .area {
   margin-top: var(--space-5);
+}
+
+.financeiro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.financeiro__topo {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
 }
 
 .lista__item--zero {

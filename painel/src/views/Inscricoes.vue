@@ -120,9 +120,9 @@ function semConsentimento(dados) {
 <template>
   <Pagina
     eyebrow="Pessoas · lista de espera"
-    titulo="Inscrições"
+    titulo="Lista de espera"
     :descricao="tipos.length === 1
-      ? `Você vê apenas inscrições de ${tipos[0]}, conforme o seu perfil.`
+      ? `Você vê apenas a lista de espera de ${tipos[0]}, conforme o seu perfil.`
       : 'Quem entrou na lista de espera pelo site.'"
   >
     <template #acoes>
@@ -177,7 +177,7 @@ function semConsentimento(dados) {
         <template #empty>
           <Estado
             tipo="vazio"
-            :titulo="Object.keys(filtros).length ? 'Nada encontrado' : 'Nenhuma inscrição ainda'"
+            :titulo="Object.keys(filtros).length ? 'Nada encontrado' : 'Ninguém na lista de espera ainda'"
             :texto="Object.keys(filtros).length
               ? 'Tente outro termo ou limpe o filtro.'
               : 'Quem entrar na lista de espera pelo site aparece aqui.'"
@@ -207,7 +207,7 @@ function semConsentimento(dados) {
             <Tag :value="data.tipo" class="tag-tipo" :class="`tag-${data.tipo}`" />
           </template>
         </Column>
-        <Column field="inscrito_em" header="Inscrito em">
+        <Column field="inscrito_em" header="Entrou em">
           <template #body="{ data }">{{ dataHora(data.inscrito_em) }}</template>
         </Column>
 

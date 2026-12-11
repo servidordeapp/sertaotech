@@ -99,7 +99,7 @@ const consumoDeEmail = computed(() => {
 <template>
   <Pagina
     eyebrow="Evento · lista de espera"
-    titulo="Métricas"
+    titulo="Métricas da lista de espera"
     :descricao="metricas?.tipos.length === 1
       ? `Recorte de ${metricas.tipos[0]}, conforme o seu perfil.`
       : 'Como a lista de espera está crescendo e quem está chegando.'"
@@ -110,7 +110,7 @@ const consumoDeEmail = computed(() => {
     <template v-else>
       <section class="numeros">
         <article class="cartao numero">
-          <h2 class="eyebrow numero__rotulo">Inscrições</h2>
+          <h2 class="eyebrow numero__rotulo">Na lista de espera</h2>
           <strong class="numero__valor">{{ metricas.total }}</strong>
         </article>
 
@@ -135,7 +135,7 @@ const consumoDeEmail = computed(() => {
       </section>
 
       <section class="cartao">
-        <h2 class="cartao__titulo">Inscrições por dia</h2>
+        <h2 class="cartao__titulo">Entradas por dia</h2>
         <p class="cartao__apoio">Últimos 30 dias</p>
         <Chart
           type="line"

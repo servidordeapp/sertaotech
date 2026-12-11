@@ -24,7 +24,7 @@ const GRUPOS = [
     rotulo: 'Pessoas',
     itens: [
       { nome: 'pessoas', rotulo: 'Pessoas', icone: 'pi-address-book' },
-      { nome: 'inscricoes', rotulo: 'Inscrições', icone: 'pi-users' },
+      { nome: 'inscricoes', rotulo: 'Lista de espera', icone: 'pi-users' },
       { nome: 'palestrantes', rotulo: 'Palestrantes', icone: 'pi-microphone' },
       { nome: 'participantes', rotulo: 'Participantes', icone: 'pi-id-card' },
       { nome: 'certificados', rotulo: 'Certificados', icone: 'pi-verified' },
@@ -37,7 +37,7 @@ const GRUPOS = [
     itens: [
       { nome: 'cronograma', rotulo: 'Cronograma', icone: 'pi-calendar' },
       { nome: 'ideias', rotulo: 'Ideias', icone: 'pi-lightbulb' },
-      { nome: 'metricas', rotulo: 'Métricas', icone: 'pi-chart-bar' },
+      { nome: 'metricas', rotulo: 'Métricas da lista', icone: 'pi-chart-bar' },
       { nome: 'apresentacoes', rotulo: 'Apresentações', icone: 'pi-desktop' },
       { nome: 'feedback', rotulo: 'Feedback', icone: 'pi-comments' },
     ],

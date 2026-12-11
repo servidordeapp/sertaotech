@@ -112,3 +112,23 @@ test('metas: ingressos são só do admin, corpo vazio é recusado e a resposta d
     $this->putJson('/api/painel/edicoes/2027/metas', [])->assertUnprocessable();
     $this->putJson('/api/painel/edicoes/2027/metas', ['meta_palestrantes' => 5])->assertOk()->assertExactJson(['meta_palestrantes' => 5]);
 });
+
+test('totais financeiros no dashboard do admin batem com o resumo do orçamento', function () {
+    $ed = Edicao::query()->where('ano', 2027)->firstOrFail();
+    $ed->receitas()->create(['patrocinador' => 'A', 'cota' => 'Ouro', 'valor_centavos' => 5000, 'status' => 'pago', 'recebido_em' => '2027-01-01']);
+    $ed->despesas()->create(['categoria' => 'Espaço', 'descricao' => 'Aluguel', 'orcado_centavos' => 1000, 'status' => 'pago', 'realizado_centavos' => 800]);
+
+    $this->actingAs(User::factory()->perfil('admin')->create());
+    $resumo = $this->getJson('/api/painel/orcamento/2027/resumo')->json();
+
+    $this->getJson('/api/painel/dashboard/admin/2027')
+        ->assertJsonPath('financeiro.saldo_projetado', $resumo['saldo_projetado'])
+        ->assertJsonPath('financeiro.caixa', 4200)
+        ->assertJsonPath('financeiro.despesa_orcada', 1000)
+        ->assertJsonPath('financeiro.despesa_comprometida', 800)
+        ->assertJsonPath('financeiro.margem', $resumo['margem']);
+
+    $semReceita = Edicao::query()->where('ano', 2026)->firstOrFail();
+    expect($semReceita)->not->toBeNull();
+    $this->getJson('/api/painel/dashboard/admin/2026')->assertJsonPath('financeiro.margem', null);
+});
