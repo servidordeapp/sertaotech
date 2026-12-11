@@ -49,7 +49,7 @@ Marcar cada item como OK, N/A (com motivo) ou desvio (justificar em Complexity T
 - [ ] V. YAGNI: reutiliza o existente; sem abstração, configuração ou dependência nova sem aprovação; estrutura de pastas mantida
 - [ ] VI. Produção: migrations compatíveis com o MySQL de produção; aviso "rodar a migration X"; arquivos no disco `s3`
 - [ ] VII. Interface: textos em português (`lang/pt_BR`); erro no campo e em toast; celular e desktop
-- [ ] VIII. Multi-tenant: dono alcançável por evento → edição → registro; nada de "Sertão Tech" embutido; sem unicidade global indevida; arquivos com prefixo do dono; spec diz o que muda com tenants se houver dado pessoal compartilhado
+- [ ] VIII. Isolamento: `tenant_id` e escopo global em tabela nova; nenhuma consulta, `DB::table()` ou `insert` em massa sem tenant; unicidade por tenant; job/comando/cache/arquivo (`t/{tenant}/`) com tenant; nada de dado de cliente em código; rota nova no teste de isolamento; spec diz como o isolamento é garantido
 
 ## Project Structure
 

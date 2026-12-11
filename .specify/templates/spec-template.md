@@ -103,8 +103,8 @@
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
-> Se a feature toca dado pessoal compartilhado entre eventos, descrever aqui o que muda
-> quando houver tenants (constituição, Princípio VIII).
+> Descrever aqui como o isolamento entre tenants é garantido e que dado é do tenant
+> (constituição, Princípio VIII). Dado pessoal: o tenant é o controlador.
 
 ## Success Criteria *(mandatory)*
 

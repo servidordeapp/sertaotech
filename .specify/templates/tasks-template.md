@@ -84,7 +84,9 @@ Examples of foundational tasks (adjust based on your project):
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation.**
 > Cover: happy path, validation, permission per role, closed edition. If personal data is
-> involved, include LGPD flow tests.
+> involved, include LGPD flow tests. Cross-tenant isolation (constitution, Principle VIII):
+> every new route goes into the two-tenant isolation test, and every new table with `tenant_id`
+> passes the tenant architecture test.
 
 - [ ] T010 [P] [US1] Contract test for [endpoint] in tests/contract/test_[name].py
 - [ ] T011 [P] [US1] Integration test for [user journey] in tests/integration/test_[name].py
@@ -159,6 +161,7 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run Pint, PHPStan level 10 and Pest in the `api` container
+- [ ] TXXX Isolation: new routes in the two-tenant isolation test; new tables in the tenant architecture test
 - [ ] TXXX Announce schema changes on delivery ("rodar a migration X")
 - [ ] TXXX Run quickstart.md validation
 

@@ -1,14 +1,19 @@
 <!--
 Sync Impact Report
-- Versão: (modelo sem versão) → 1.0.0
-- Princípios: todos novos (I a VIII), adotados na ratificação.
-- Seções adicionadas: Contexto e Direção de Produto; Fluxo de Trabalho; Governança.
-- Seções removidas: nenhuma.
+- Versão: 1.0.0 → 2.0.0 (MAJOR: o Princípio VIII foi redefinido; a proibição de implementar
+  multi-tenancy deixou de existir)
+- Motivo: o responsável decidiu que o momento de implementar multi-tenancy é agora
+  (2026-12-11). A plataforma passa a ser multi-tenant de fato e deve garantir o isolamento e a
+  segurança dos dados de cada cliente.
+- Princípios alterados: VIII "Preparado para Multi-Tenant, sem Construí-lo" → "Isolamento
+  entre Tenants" (regra de proteção, não mais de preparação). III perde a "dívida conhecida"
+  do ano único (paga pela especificação 003). I e II ganham a frase do tenant.
+- Seções alteradas: Contexto e Direção de Produto; Fluxo de Trabalho (insumos).
 - Templates:
-  - ✅ .specify/templates/plan-template.md (Constitution Check com os 8 gates)
-  - ✅ .specify/templates/tasks-template.md (testes obrigatórios, tarefa de LGPD e aviso de migration)
-  - ✅ .specify/templates/spec-template.md (nota de multi-tenant para dado pessoal compartilhado)
-  - ✅ .specify/templates/checklist-template.md (sem referência a princípios; nada a mudar)
+  - ✅ .specify/templates/plan-template.md (gate VIII reescrito)
+  - ✅ .specify/templates/spec-template.md (nota de multi-tenant reescrita)
+  - ✅ .specify/templates/tasks-template.md (tarefa de isolamento)
+  - ✅ .specify/templates/checklist-template.md (nada a mudar)
 - TODOs adiados: nenhum.
 -->
 # Sertão Tech Constitution
@@ -28,10 +33,10 @@ Monorepo de uma plataforma de gestão de stakeholders e ticketeria para eventos 
 Venda de ingresso e checkout de pagamento estão fora do escopo por enquanto, mas o modelo
 NÃO PODE impedi-los: serão implementados no momento certo.
 
-Hoje o único tenant é o próprio Sertão Tech, mas a plataforma vai virar um SaaS multi-tenant,
-em que outros produtores criam e gerem seus eventos. A migração será um trabalho próprio, no
-momento certo. Até lá NÃO se implementa multi-tenancy (sem coluna `tenant_id`, sem escopo
-global, sem cadastro de produtores), mas também NÃO se escreve código que a torne mais cara
+A plataforma é **multi-tenant**: cada produtor de eventos é um tenant, com os próprios
+dados, usuários, marca e configuração. O Sertão Tech é o tenant 1, um cliente como os demais,
+sem tratamento especial no código. A implantação segue `specs/003-multitenancy-plataforma`.
+O dado de um tenant NUNCA pode ser lido, alterado, exportado ou deduzido por outro tenant
 (Princípio VIII).
 
 ## Core Principles
@@ -40,11 +45,11 @@ global, sem cadastro de produtores), mas também NÃO se escreve código que a t
 Todo dado pessoal MUST ter finalidade, consentimento registrado com versão do texto e data
 (como em `waitlist_entries`) e caminho de consulta, anonimização e exclusão no painel
 (`LgpdController`). Nova tabela com dado pessoal MUST entrar nesse fluxo e nos testes dele.
-Fotos e arquivos pessoais MUST sair do bucket na exclusão. Nenhum dado pessoal vai a logs ou a
+Cada tenant é o controlador dos dados dos seus titulares e a plataforma é a operadora: consulta, anonimização e exclusão valem por tenant. Fotos e arquivos pessoais MUST sair do bucket na exclusão. Nenhum dado pessoal vai a logs ou a
 serviços externos além dos já previstos.
 
 ### II. Permissão por Papel, sem Vazamento
-Os papéis (`admin`, `comercial`, `curadoria`, `financeiro`) são aplicados por Gate na api; a
+Perfis e permissões são por tenant e aplicados por Gate na api; o administrador vale só dentro do seu tenant e o superadmin da plataforma é um papel separado, sempre auditado; a
 interface só esconde, nunca protege. Uma funcionalidade que junta dados (por exemplo, uma ficha
 consolidada) MUST NOT expor a um papel o que ele não vê hoje nos módulos de origem. Todo
 endpoint novo MUST ter teste por papel.
@@ -60,9 +65,7 @@ ano", ordenar edições só por ano nem chamar a edição de maior ano de "atual
 - Dinheiro é inteiro em centavos.
 - Registro que foi impresso ou enviado (certificado, e-mail) MUST guardar cópia congelada do que
   saiu.
-- Dívida conhecida: código legado que assume ano único (`edicoes.ano` único, rota
-  `{edicao:ano}`, configuração de certificados por ano). A primeira especificação que depender
-  disso MUST incluir a migração.
+- A edição é identificada por `slug` dentro do evento, nunca pelo ano.
 
 ### IV. Qualidade Verificável
 Pint, PHPStan nível 10 e a suíte Pest MUST passar antes de qualquer commit; o hook do husky
@@ -88,25 +91,33 @@ de commit MUST estar em português. Todo erro de validação MUST aparecer no ca
 (toast), nunca só na resposta HTTP. O painel MUST funcionar no celular (abas no rodapé) e no
 desktop (barra lateral recolhível).
 
-### VIII. Preparado para Multi-Tenant, sem Construí-lo
-Todo dado de negócio chega ao dono por um caminho único (evento → edição → registro), de modo
-que a coluna de tenant possa ser acrescentada na raiz depois. Código novo MUST NOT:
+### VIII. Isolamento entre Tenants
+A segurança dos dados de cada cliente é inegociável: vazamento entre tenants é incidente de
+segurança, não bug comum. Por isso:
 
-- embutir "Sertão Tech" na lógica (nome, domínio, textos legais, cotas e trilhas vão para
-  configuração ou dados);
-- criar unicidade global onde no SaaS seria por tenant (e-mail, nome de organização, slug);
-- consultar do painel uma tabela de negócio sem passar pelo escopo da edição;
-- guardar arquivos fora de uma pasta com prefixo derivável do dono.
-
-Papéis, LGPD (quem é controlador dos dados de cada tenant) e permissões MUST ser escritos de
-forma que passem a valer por tenant sem reescrita. Especificação que toque em dado pessoal
-compartilhado entre eventos MUST dizer o que muda quando houver tenants.
+- Toda tabela de negócio MUST ter `tenant_id` e o modelo MUST usar o escopo global de tenant,
+  que falha (nunca devolve "tudo") quando não há tenant ativo.
+- Consulta sem escopo MUST NOT existir. `DB::table()`, SQL cru e `insert` em massa sobre
+  tabela com tenant MUST informar o tenant. O único escape é `semTenant()`, usado só em
+  rotinas da plataforma e na busca pública de certificado por código, cada uso justificado
+  em comentário e coberto por teste.
+- Acesso a registro de outro tenant por identificador MUST responder "não encontrado".
+- Unicidade (e-mail, nome, slug, código) MUST ser por tenant, salvo identificadores
+  aleatórios de alta entropia ou quando a especificação disser o contrário.
+- Job, comando, cache, limite de requisições, e-mail enviado, log e arquivo MUST carregar o
+  tenant. Arquivos ficam sob `t/{tenant_id}/`.
+- Nome, domínio, contato, texto legal, cota, trilha ou etapa de um cliente MUST NOT ficar
+  em código, modelo compartilhado ou configuração global: são dados do tenant.
+- Toda rota nova MUST entrar no teste de isolamento com dois tenants, e toda tabela nova
+  MUST passar no teste de arquitetura de tenant. Esses testes MUST passar antes do merge.
+- Ação do superadmin dentro de um tenant MUST ser registrada na auditoria do tenant.
+- Especificação que toque dado pessoal MUST dizer como o isolamento é garantido.
 
 ## Fluxo de Trabalho
 
 - Cada funcionalidade nova passa por especificação → plano → tarefas (spec-kit) antes de código.
   Os documentos anteriores ao spec-kit (`docs/ROADMAP-PLATAFORMA.md`,
-  `docs/ESPECIFICACAO-CADASTRO-UNICO.md`) são insumo para as primeiras especificações e não
+  `docs/ESPECIFICACAO-CADASTRO-UNICO.md`) são insumo para as especificações e não
   substituem os artefatos do spec-kit.
 - Commits em Conventional Commits em português (`feat(palestrantes): ...`), com o trailer
   `Co-Authored-By`. Commit e push na `main` SÓ quando o responsável pedir naquele momento;
@@ -122,6 +133,6 @@ Esta constituição prevalece sobre outras práticas.
 - **Versionamento**: MAJOR para remover ou redefinir princípio; MINOR para adicionar princípio
   ou seção; PATCH para ajuste de texto.
 - **Conformidade**: todo plano MUST passar pelo "Constitution Check"; desvio exige justificativa
-  na tabela de complexidade do plano. Revisões de código verificam os princípios I a VIII.
+  na tabela de complexidade do plano. Revisões de código verificam os princípios I a VIII, com atenção especial ao VIII: qualquer consulta sem escopo bloqueia o merge.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-26 | **Last Amended**: 2026-11-26
+**Version**: 2.0.0 | **Ratified**: 2026-11-26 | **Last Amended**: 2026-12-11
