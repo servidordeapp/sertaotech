@@ -1,0 +1,9 @@
+appId: br.com.osertaotech.participante
+name: Abre o app e mostra a tela de entrada do tenant
+tags: [smoke]
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Seus certificados do Sertão Tech, num só lugar."
+- assertVisible: "Seu e-mail"
+- assertVisible: "Enviar código"

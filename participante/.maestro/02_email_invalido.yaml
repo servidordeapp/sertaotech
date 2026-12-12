@@ -1,0 +1,10 @@
+appId: br.com.osertaotech.participante
+name: E-mail inválido é recusado sem chamar a api
+tags: [smoke]
+---
+- launchApp:
+    clearState: true
+- tapOn: "Seu e-mail"
+- inputText: "isso-nao-e-email"
+- tapOn: "Enviar código"
+- assertVisible: "Informe um e-mail válido."

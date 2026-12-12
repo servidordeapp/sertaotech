@@ -1,0 +1,10 @@
+appId: br.com.osertaotech.participante
+name: E-mail válido pede código (a api responde 202 mesmo para e-mail desconhecido)
+tags: [backend]
+---
+- launchApp:
+    clearState: true
+- tapOn: "Seu e-mail"
+- inputText: "desconhecido@example.com"
+- tapOn: "Enviar código"
+- assertVisible: "Código de 6 dígitos"

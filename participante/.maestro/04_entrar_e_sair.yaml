@@ -1,0 +1,24 @@
+appId: br.com.osertaotech.participante
+name: Entra com código, vê a lista de certificados e sai
+tags: [backend]
+# Uso: maestro test -e EMAIL=fulano@x.com -e CODIGO=123456 participante/.maestro/04_entrar_e_sair.yaml
+# CODIGO vale 10 minutos: peça no flow 03 (ou no app) com o mesmo e-mail e passe o recebido.
+env:
+  EMAIL: ${EMAIL}
+  CODIGO: ${CODIGO}
+---
+- launchApp:
+    clearState: true
+- tapOn: "Seu e-mail"
+- inputText: ${EMAIL}
+- tapOn: "Enviar código"
+- assertVisible: "Código de 6 dígitos"
+- tapOn: "Código de 6 dígitos"
+- inputText: ${CODIGO}
+- hideKeyboard
+- tapOn: "Li e aceito a política de privacidade"
+- tapOn: "Entrar"
+- assertVisible: "Meus certificados"
+- tapOn: "Sair"
+- tapOn: "Sair"
+- assertVisible: "Enviar código"

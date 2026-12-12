@@ -1,0 +1,4 @@
+# Maestro: `maestro test participante/.maestro` roda os flows desta pasta.
+# Filtre por tag: --include-tags=smoke (sem backend) ou --include-tags=backend.
+flows:
+  - "*.yaml"

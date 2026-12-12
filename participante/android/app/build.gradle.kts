@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -5,7 +7,8 @@ plugins {
 }
 
 // O tenant do build (tool/tenant.dart escreve este arquivo). Sem ele não há app.
-val tenant = java.util.Properties().apply {
+// `java.util` não resolve aqui: com o AGP novo `java` é a extensão do Gradle, por isso o import.
+val tenant = Properties().apply {
     val arquivo = rootProject.file("tenant.properties")
     if (!arquivo.exists()) {
         throw GradleException("Sem tenant: use ./tool/build.sh <tenant> <apk|appbundle|run>")
@@ -21,6 +24,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // AGP 9 desliga resValue por padrão; o nome do app vem do tenant por resValue.
+    buildFeatures {
+        resValues = true
     }
 
     defaultConfig {
