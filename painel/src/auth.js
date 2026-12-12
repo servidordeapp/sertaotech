@@ -7,6 +7,8 @@ import { api } from './api.js';
  */
 export const auth = reactive({
   usuario: null,
+  // { slug, nome, marca } do tenant da sessão, vindo do /me.
+  tenant: null,
   // Null = ainda não perguntamos à api; serve para o router esperar antes de
   // mandar alguém para o login só porque a página acabou de abrir.
   carregado: false,
@@ -30,25 +32,35 @@ export function telaInicial() {
   return { name: 'dashboard' };
 }
 
+/** O /me e o login devolvem o usuário com `tenant` e `marca` ao lado. */
+function guarda(resposta) {
+  const { tenant, marca, ...usuario } = resposta;
+
+  auth.usuario = usuario;
+  auth.tenant = tenant ? { ...tenant, marca } : null;
+}
+
 export async function carregaSessao() {
   try {
-    auth.usuario = await api('/api/painel/me');
+    guarda(await api('/api/painel/me'));
   } catch {
     // 401 (nunca logou, sessão expirou) e api fora do ar caem no mesmo lugar:
     // sem usuário. Deixar o erro subir aqui travaria o router numa tela vazia,
     // e o erro de verdade reaparece na tentativa de login.
     auth.usuario = null;
+    auth.tenant = null;
   } finally {
     auth.carregado = true;
   }
 }
 
 export async function entra(email, password) {
-  auth.usuario = await api('/api/painel/login', { metodo: 'POST', corpo: { email, password } });
+  guarda(await api('/api/painel/login', { metodo: 'POST', corpo: { email, password } }));
   auth.carregado = true;
 }
 
 export async function sai() {
   await api('/api/painel/logout', { metodo: 'POST' });
   auth.usuario = null;
+  auth.tenant = null;
 }

@@ -1,18 +1,21 @@
 <script setup>
-import logo from '../../../site/public/assets/logo-96.webp';
+import logoPadrao from '../../../site/public/assets/logo-96.webp';
 
-defineProps({
+const props = defineProps({
   // Sobre a barra escura o wordmark é creme; sobre o papel, espresso.
   claro: { type: Boolean, default: false },
   legenda: { type: String, default: null },
+  // Marca do tenant (tela de login); sem isso, o Sertão Tech padrão.
+  nome: { type: String, default: null },
+  logo: { type: String, default: null },
 });
 </script>
 
 <template>
   <span class="marca" :class="{ 'marca--clara': claro }">
-    <img :src="logo" alt="" class="marca__logo" />
+    <img :src="props.logo || logoPadrao" alt="" class="marca__logo" />
     <span class="marca__texto">
-      <span class="marca__nome">Sertão Tech</span>
+      <span class="marca__nome">{{ nome || 'Sertão Tech' }}</span>
       <span v-if="legenda" class="marca__legenda">// {{ legenda }}</span>
     </span>
   </span>

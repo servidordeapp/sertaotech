@@ -6,7 +6,7 @@
     "android_application_id": "br.com.osertaotech.participante",
     "ios_bundle_id": "br.com.osertaotech.participante"
   },
-  "servidor": { "url": "https://api.osertaotech.com.br" },
+  "servidor": { "url": "https://api.osertaotech.com.br", "tenant": "sertaotech" },
   "tema": {
     "cor_primaria": "#A8511A",
     "cor_secundaria": "#3C210B",

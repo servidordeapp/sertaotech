@@ -20,6 +20,7 @@ final httpProvider = Provider<http.Client>((ref) {
 final clienteApiProvider = Provider<ClienteApi>((ref) {
   return ClienteApi(
     baseUrl: ref.watch(tenantProvider).servidorUrl,
+    tenant: ref.watch(tenantProvider).servidorTenant,
     cliente: ref.watch(httpProvider),
     token: () => ref.read(sessaoProvider)?.token,
     aoExpirar: () => ref.read(sessaoProvider.notifier).encerrar(),

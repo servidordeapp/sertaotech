@@ -35,6 +35,16 @@ void main() {
     expect(valida(raiz, 'exemplo'), contains('falta "servidor.url"'));
   });
 
+  test('servidor.tenant ausente é apontado e os tenants do repositório o têm', () {
+    expect(le('sertaotech')['servidor']['tenant'], 'sertaotech');
+
+    final json = le('exemplo');
+    (json['servidor'] as Map).remove('tenant');
+    grava('exemplo', json);
+
+    expect(valida(raiz, 'exemplo'), contains('falta "servidor.tenant"'));
+  });
+
   test('imagem ausente e ícone fora de 1024×1024 são apontados', () {
     File('${raiz.path}/tenants/exemplo/logo.png').deleteSync();
     expect(valida(raiz, 'exemplo'), contains('falta logo.png em tenants/exemplo/'));

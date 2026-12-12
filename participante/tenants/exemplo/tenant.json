@@ -6,7 +6,7 @@
     "android_application_id": "br.com.exemplo.participante",
     "ios_bundle_id": "br.com.exemplo.participante"
   },
-  "servidor": { "url": "http://10.0.2.2:8000" },
+  "servidor": { "url": "http://10.0.2.2:8000", "tenant": "exemplo" },
   "tema": {
     "cor_primaria": "#145AA0",
     "cor_secundaria": "#F0A020",

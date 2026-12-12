@@ -18,7 +18,7 @@ Map<String, dynamic> jsonDoTenant({String id = 'teste', List<String> modulos = c
       'esquema': 1,
       'id': id,
       'app': {'nome': 'App Teste', 'android_application_id': 'x.$id', 'ios_bundle_id': 'x.$id'},
-      'servidor': {'url': 'https://api.teste.invalid'},
+      'servidor': {'url': 'https://api.teste.invalid', 'tenant': 'teste'},
       'tema': {'cor_primaria': '#145AA0', 'cor_secundaria': '#F0A020', 'cor_fundo_abertura': '#FFFFFF', 'fonte': null},
       'textos': {'boas_vindas': 'Bem-vindo, teste.'},
       'legal': {

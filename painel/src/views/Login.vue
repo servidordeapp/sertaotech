@@ -1,11 +1,12 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import Password from 'primevue/password';
 import Marca from '../components/Marca.vue';
+import { tenantPorHost } from '../api.js';
 import { entra, telaInicial } from '../auth.js';
 
 const route = useRoute();
@@ -15,6 +16,29 @@ const email = ref('');
 const senha = ref('');
 const erro = ref('');
 const enviando = ref(false);
+
+// Marca do tenant do endereço. `naoEncontrado` = host fora de `dominios` (404):
+// mensagem neutra e sem formulário, para não revelar nada.
+const tenant = ref(null);
+const naoEncontrado = ref(false);
+
+onMounted(async () => {
+  try {
+    tenant.value = await tenantPorHost();
+  } catch (e) {
+    // Só o 404 esconde o formulário; api fora do ar deixa tentar entrar e o erro aparece lá.
+    naoEncontrado.value = e.status === 404;
+  }
+});
+
+const cores = computed(() => {
+  const m = tenant.value?.marca;
+
+  return m ? {
+    ...(m.cor_fundo ? { background: m.cor_fundo } : {}),
+    ...(m.cor_primaria ? { '--p-primary-color': m.cor_primaria, '--p-button-primary-background': m.cor_primaria, '--p-button-primary-border-color': m.cor_primaria } : {}),
+  } : {};
+});
 
 async function enviar() {
   erro.value = '';
@@ -34,8 +58,11 @@ async function enviar() {
 </script>
 
 <template>
-  <div class="entrada">
-    <Marca legenda="Painel interno" class="entrada__marca" />
+  <div class="entrada" :style="cores">
+    <p v-if="naoEncontrado" class="entrada__nota">Endereço não encontrado.</p>
+
+    <template v-else>
+    <Marca legenda="Painel interno" :nome="tenant?.nome" :logo="tenant?.marca?.logo_url" class="entrada__marca" />
 
     <form class="login" @submit.prevent="enviar">
       <div>
@@ -68,6 +95,7 @@ async function enviar() {
     </form>
 
     <p class="entrada__nota">Exportações e consultas de dado pessoal ficam registradas (LGPD).</p>
+    </template>
   </div>
 </template>
 

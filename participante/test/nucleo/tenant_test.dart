@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:participante/modulos/ids.dart';
 import 'package:participante/modulos/registro.dart';
+import 'package:participante/nucleo/cliente_api.dart';
 import 'package:participante/nucleo/tenant.dart';
 import 'package:participante/nucleo/textos.dart';
 
@@ -16,6 +17,27 @@ void main() {
     expect(tenant.privacidadeVersao, 'v-teste');
     expect(tenant.modulos, ['certificados']);
     expect(tenant.fonte, isNull);
+    expect(tenant.servidorTenant, 'teste');
+  });
+
+  test('servidor.tenant é obrigatório e só aceita a-z, 0-9 e hífen', () {
+    final json = jsonDoTenant();
+    (json['servidor'] as Map).remove('tenant');
+    expect(
+      () => Tenant.fromJson(json),
+      throwsA(isA<TenantInvalido>().having((e) => e.problemas, 'problemas', contains('falta "servidor.tenant"'))),
+    );
+
+    (json['servidor'] as Map)['tenant'] = 'Com Espaço';
+    expect(
+      () => Tenant.fromJson(json),
+      throwsA(isA<TenantInvalido>().having((e) => e.problemas.join('|'), 'problemas', contains('servidor.tenant'))),
+    );
+  });
+
+  test('toda chamada /api/app/* leva o X-Tenant', () {
+    final pedido = montaPedido('GET', Uri.parse('https://x.invalid/api/app/me'), null, null, 'teste');
+    expect(pedido.headers['X-Tenant'], 'teste');
   });
 
   test('falta de campo obrigatório lança erro que lista tudo o que falta', () {

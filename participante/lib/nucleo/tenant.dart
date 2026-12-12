@@ -9,6 +9,7 @@ class Tenant {
     required this.androidApplicationId,
     required this.iosBundleId,
     required this.servidorUrl,
+    required this.servidorTenant,
     required this.corPrimaria,
     required this.corSecundaria,
     required this.corFundoAbertura,
@@ -29,6 +30,9 @@ class Tenant {
   final String androidApplicationId;
   final String iosBundleId;
   final String servidorUrl;
+
+  /// Slug enviado no `X-Tenant` em toda chamada `/api/app/*`.
+  final String servidorTenant;
   final String corPrimaria;
   final String corSecundaria;
   final String corFundoAbertura;
@@ -97,6 +101,10 @@ class Tenant {
         problemas.add('"servidor.url" deve ser https (http só para localhost e 10.0.2.2)');
       }
     }
+    final servidorTenant = texto(servidor, 'servidor', 'tenant');
+    if (servidorTenant != null && !RegExp(r'^[a-z0-9-]+$').hasMatch(servidorTenant)) {
+      problemas.add('"servidor.tenant" deve usar só a-z, 0-9 e hífen');
+    }
     final primaria = cor(tema, 'tema', 'cor_primaria');
     final secundaria = cor(tema, 'tema', 'cor_secundaria');
     final abertura = cor(tema, 'tema', 'cor_fundo_abertura');
@@ -133,6 +141,7 @@ class Tenant {
       androidApplicationId: androidId!,
       iosBundleId: iosId!,
       servidorUrl: url!,
+      servidorTenant: servidorTenant!,
       corPrimaria: primaria!,
       corSecundaria: secundaria!,
       corFundoAbertura: abertura!,

@@ -14,6 +14,23 @@ export class ErroApi extends Error {
   }
 }
 
+/**
+ * Descobre o tenant pelo host em que o painel foi aberto (antes do login, sem
+ * sessão). Não há X-Tenant nem seletor: o endereço é o tenant. Host
+ * desconhecido vira ErroApi 404.
+ */
+export async function tenantPorHost(host = window.location.host) {
+  const resposta = await fetch(`${BASE}/api/tenant-por-host?${new URLSearchParams({ host })}`, {
+    headers: { Accept: 'application/json' },
+  });
+
+  if (!resposta.ok) {
+    throw new ErroApi(resposta.status, await resposta.json().catch(() => null));
+  }
+
+  return resposta.json();
+}
+
 function cookie(nome) {
   const achado = document.cookie.split('; ').find((c) => c.startsWith(`${nome}=`));
   return achado ? decodeURIComponent(achado.slice(nome.length + 1)) : null;

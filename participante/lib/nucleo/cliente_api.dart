@@ -25,6 +25,7 @@ class ErroDeApi implements Exception {
 class ClienteApi {
   ClienteApi({
     required this.baseUrl,
+    required this.tenant,
     required this.cliente,
     required this.token,
     required this.aoExpirar,
@@ -32,6 +33,9 @@ class ClienteApi {
   });
 
   final String baseUrl;
+
+  /// Slug do tenant, enviado em `X-Tenant` (o app não tem origem de navegador).
+  final String tenant;
   final http.Client cliente;
   final String? Function() token;
   final void Function() aoExpirar;
@@ -45,7 +49,7 @@ class ClienteApi {
 
   Future<Object?> _envia(String metodo, String caminho, [Map<String, Object?>? corpo]) async {
     final uri = Uri.parse('${baseUrl.replaceAll(RegExp(r'/+$'), '')}/api/app/$caminho');
-    final pedido = montaPedido(metodo, uri, token(), corpo);
+    final pedido = montaPedido(metodo, uri, token(), corpo, tenant);
 
     final http.Response resposta;
     try {
@@ -89,10 +93,11 @@ class ClienteApi {
       json is Map<String, dynamic> && json['message'] is String ? json['message'] as String : padrao;
 }
 
-http.BaseRequest montaPedido(String metodo, Uri uri, String? token, Map<String, Object?>? corpo) {
+http.BaseRequest montaPedido(String metodo, Uri uri, String? token, Map<String, Object?>? corpo, String tenant) {
   final pedido = http.Request(metodo, uri)
     ..headers['Accept'] = 'application/json'
-    ..headers['Content-Type'] = 'application/json';
+    ..headers['Content-Type'] = 'application/json'
+    ..headers['X-Tenant'] = tenant;
   if (token != null) pedido.headers['Authorization'] = 'Bearer $token';
   if (corpo != null) pedido.body = jsonEncode(corpo);
   return pedido;
