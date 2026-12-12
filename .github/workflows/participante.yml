@@ -56,6 +56,18 @@ jobs:
           java-version: 17
           cache: gradle
           cache-dependency-path: participante/android/**/*.gradle*
+      # O ubuntu-latest do GitHub já traz o Android SDK. A imagem do act não: lá (ACT=true)
+      # baixa as cmdline-tools do Google e aceita as licenças, como no guia do Maestro.
+      - name: Android SDK (só no act)
+        if: ${{ env.ACT }}
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
+          mv /tmp/cmdtools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

@@ -28,9 +28,11 @@ act pull_request -W .github/workflows/participante.yml -n -P ubuntu-latest=catth
 act pull_request -W .github/workflows/participante.yml -j qualidade \
   -P ubuntu-latest=catthehacker/ubuntu:act-latest --container-architecture linux/amd64
 
-# Job apk: build do APK de debug (depende do qualidade; use --no-deps só se já rodou)
+# Job apk: build do APK de debug. Depende do qualidade, então o act roda os dois, nessa ordem
+# (o act 0.2.99 não tem flag para pular dependência). O APK sai no servidor de artefatos.
 act pull_request -W .github/workflows/participante.yml -j apk \
-  -P ubuntu-latest=catthehacker/ubuntu:act-latest --container-architecture linux/amd64
+  -P ubuntu-latest=catthehacker/ubuntu:act-latest --container-architecture linux/amd64 \
+  --artifact-server-path /tmp/artefatos
 
 # Tudo, na ordem
 act pull_request -W .github/workflows/participante.yml \
@@ -45,15 +47,18 @@ Para não repetir `-P`, crie `~/.actrc` com:
 
 Tempos medidos aqui:
 - `qualidade`: cerca de 3 min (o Flutter 3.50.1 é baixado no container, ~1,5 min).
-- `apk`: mais longo, porque o Gradle baixa Android SDK, NDK e CMake dentro do container.
+- `apk`: o passo "Android SDK (só no act)" baixa as cmdline-tools e o Gradle baixa SDK, NDK e CMake; é o mais longo, porque o Gradle baixa Android SDK, NDK e CMake dentro do container.
 - O 1º uso ainda baixa a imagem do runner (alguns GB). Rodadas seguintes usam cache.
 
 ## Limites do act (diferenças do GitHub)
 
 - O `paths:` do workflow é ignorado: o act roda o evento que você pedir.
 - Cache (`actions/cache`, `cache: true`) funciona só dentro da sua máquina.
-- `actions/upload-artifact@v4` precisa de um servidor de artefatos. Se o passo falhar só no
-  upload, o build deu certo; use `--artifact-server-path /tmp/artefatos` para guardar o APK.
+- O ubuntu-latest do GitHub já traz o Android SDK; a imagem do act não. Por isso o job `apk` tem o passo
+  "Android SDK (só no act)", com `if: env.ACT`, que não roda no GitHub. A action `android-actions/setup-android`
+  falha no act ao aceitar as licenças, daí o passo manual.
+- `actions/upload-artifact@v4` precisa de um servidor de artefatos. Sem
+  `--artifact-server-path /tmp/artefatos` esse passo falha (o build já deu certo); com ele o APK fica na pasta.
 - Segredos não existem localmente. Quando houver job com segredo (keystore, Firebase), passe
   `-s NOME=valor` ou `--secret-file .secrets` (nunca commite esse arquivo).
 - O Docker precisa de espaço: imagem + Flutter + Android SDK passam de 10 GB.
