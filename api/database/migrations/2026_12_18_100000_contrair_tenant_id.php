@@ -70,8 +70,11 @@ return new class () extends Migration {
     {
         // O MySQL descarta o índice implícito da FK quando um composto com `tenant_id`
         // na frente o cobre; sem recriá-lo antes, o drop do composto falha (erro 1553).
+        // Idempotente: depois de um ciclo down → up o índice simples continua lá.
         foreach (['pessoas', 'edicoes', 'users', 'perfis', 'waitlist_entries'] as $tabela) {
-            Schema::table($tabela, fn (Blueprint $table) => $table->index('tenant_id'));
+            if (! Schema::hasIndex($tabela, ['tenant_id'])) {
+                Schema::table($tabela, fn (Blueprint $table) => $table->index('tenant_id'));
+            }
         }
 
         Schema::table('pessoas', fn (Blueprint $table) => $table->dropIndex(['tenant_id', 'email', 'nome_normalizado']));
