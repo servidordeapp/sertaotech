@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\PessoaResource;
 use App\Models\Auditoria;
+use App\Models\AvisoCertificado;
 use App\Models\Certificado;
 use App\Models\CodigoDeAcesso;
+use App\Models\EmailEnviado;
 use App\Models\Palestrante;
 use App\Models\Participante;
 use App\Models\Pessoa;
@@ -65,7 +67,7 @@ class LgpdController extends Controller
                 'sessoes' => SessaoParticipante::query()->where('email', $email)->count(),
                 'codigos' => CodigoDeAcesso::query()->where('email', $email)->count(),
             ],
-            'emails' => DB::table('emails_enviados')
+            'emails' => EmailEnviado::query()->toBase()
                 ->where('para', 'like', '%'.$email.'%')
                 ->orderByDesc('enviado_em')
                 ->get(),
@@ -213,13 +215,13 @@ class LgpdController extends Controller
             if (! $dividido) {
                 // O aviso por e-mail fica, para o disparo não voltar a esta pessoa:
                 // o endereço vira hash, como no log de envio.
-                DB::table('avisos_certificado')->where('email', $email)->update(['email' => 'sha256:'.hash('sha256', $email)]);
+                AvisoCertificado::query()->where('email', $email)->update(['email' => 'sha256:'.hash('sha256', $email)]);
 
                 // O log de envio não some — ele é a prova do que foi enviado e
                 // quando. O endereço vira hash: dá para confirmar um envio quando
                 // a pessoa apresenta o próprio e-mail, mas o endereço não fica
                 // mais legível aqui.
-                $emails = DB::table('emails_enviados')
+                $emails = EmailEnviado::query()
                     ->where('para', 'like', '%'.$email.'%')
                     ->update(['para' => 'sha256:'.hash('sha256', $email)]);
             }
@@ -257,7 +259,7 @@ class LgpdController extends Controller
 
         $request->validate([
             'email'     => ['required', 'email:rfc', 'max:254'],
-            'pessoa_id' => ['sometimes', 'nullable', 'integer', Rule::exists('pessoas', 'id')->where('email', $email)->whereNull('anonimizado_em')],
+            'pessoa_id' => ['sometimes', 'nullable', 'integer', Rule::exists('pessoas', 'id')->where('tenant_id', app(\App\Tenancy\TenantAtual::class)->exigir()->id)->where('email', $email)->whereNull('anonimizado_em')],
         ]);
 
         return [$email, $request->filled('pessoa_id') ? $request->integer('pessoa_id') : null];

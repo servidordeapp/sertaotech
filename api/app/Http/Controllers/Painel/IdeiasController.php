@@ -108,7 +108,7 @@ class IdeiasController extends Controller
             'status'                  => ['sometimes', Rule::in(Ideia::STATUS)],
             'prioridade'              => ['sometimes', Rule::in(Ideia::PRIORIDADES)],
             'esforco'                 => ['sometimes', 'nullable', Rule::in(Ideia::ESFORCOS)],
-            'responsavel_id'          => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
+            'responsavel_id'          => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->where('tenant_id', app(\App\Tenancy\TenantAtual::class)->exigir()->id)],
             'prazo'                   => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'custo_estimado_centavos' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:2000000000'],
             'referencias'             => ['sometimes', 'array', 'max:20'],

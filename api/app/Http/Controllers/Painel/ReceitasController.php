@@ -34,7 +34,7 @@ class ReceitasController extends Controller
             'waitlist_entry_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('waitlist_entries', 'id')->where('tipo', 'patrocinador'),
+                Rule::exists('waitlist_entries', 'id')->where('tenant_id', app(\App\Tenancy\TenantAtual::class)->exigir()->id)->where('tipo', 'patrocinador'),
                 Rule::unique('orcamento_receitas')->where('edicao_id', $edicao->id),
             ],
             ...$this->regras('required'),

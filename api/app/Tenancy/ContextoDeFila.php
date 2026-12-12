@@ -10,9 +10,7 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * O job nasce no tenant que o enfileirou e roda nele. O payload leva `tenant_id`;
@@ -47,10 +45,21 @@ class ContextoDeFila
         $bruto = $evento->job->payload()['tenant_id'] ?? null;
         $id    = is_int($bruto) ? $bruto : null;
 
-        if ($id === null) {
-            self::semDono($evento, $atual);
+        if ($id === null && is_subclass_of($evento->job->resolveName(), JobDaPlataforma::class)) {
+            $atual->limpar();
 
             return;
+        }
+
+        if ($id === null) {
+            // Escopo desligado (antes de T050): sem dono é o estado normal, nada a restaurar.
+            if (! $atual->escopoAtivo()) {
+                $atual->limpar();
+
+                return;
+            }
+
+            throw new SemTenant('Job sem tenant no payload: '.$evento->job->resolveName());
         }
 
         $tenant = Tenant::query()->whereKey($id)->first();
@@ -60,28 +69,6 @@ class ContextoDeFila
         }
 
         $atual->definir($tenant);
-    }
-
-    /** Job enfileirado antes da migração: em transição roda como o tenant legado. */
-    private static function semDono(JobProcessing $evento, TenantAtual $atual): void
-    {
-        if (config()->string('tenancy.modo') !== 'transicao') {
-            throw new SemTenant('Job sem tenant no payload: '.$evento->job->resolveName());
-        }
-
-        Log::warning('Job sem tenant no payload; rodando como o tenant legado.', ['job' => $evento->job->resolveName()]);
-
-        // Antes da migration "expandir" (deploy do código na frente do banco, ou backup
-        // sendo restaurado num esquema antigo) a tabela ainda não existe: sem tenant, sem erro.
-        $legado = Schema::hasTable('tenants')
-            ? Tenant::query()->where('slug', config()->string('tenancy.tenant_legado'))->first()
-            : null;
-
-        if ($legado !== null) {
-            $atual->definir($legado);
-        } else {
-            $atual->limpar();
-        }
     }
 
     private static function devolver(JobProcessed|JobFailed|JobExceptionOccurred $evento): void

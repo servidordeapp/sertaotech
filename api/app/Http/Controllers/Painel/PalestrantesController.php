@@ -52,7 +52,7 @@ class PalestrantesController extends Controller
             'waitlist_entry_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('waitlist_entries', 'id')->where('tipo', 'palestrante'),
+                Rule::exists('waitlist_entries', 'id')->where('tenant_id', app(\App\Tenancy\TenantAtual::class)->exigir()->id)->where('tipo', 'palestrante'),
                 Rule::unique('palestrantes')->where('edicao_id', $edicao->id),
             ],
             'origem' => ['sometimes', Rule::in(Palestrante::ORIGENS)],

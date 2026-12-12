@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Tenancy\OrigensPermitidas;
 use App\Tenancy\ResolveTenant;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Liga sessão + CSRF nas rotas de api para as origens de
         // SANCTUM_STATEFUL_DOMAINS (o painel). O site público não está na
         // lista, então o POST da lista de espera segue sem sessão, como antes.
+        // Antes do CORS e da sessão: origem registrada, cookie por tenant.
+        $middleware->prepend(OrigensPermitidas::class);
+
         $middleware->statefulApi();
 
         // O tenant sai do host antes da sessão, que já depende dele.

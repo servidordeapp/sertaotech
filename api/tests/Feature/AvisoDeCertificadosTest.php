@@ -20,7 +20,7 @@ beforeEach(fn () => test()->withHeader('Origin', 'http://localhost:5173'));
 
 function avisoDe(string $email): int
 {
-    return (int) DB::table('avisos_certificado')->insertGetId([
+    return (int) insereIdDoTenant('avisos_certificado', [
         'edicao_id'  => Edicao::query()->where('ano', 2026)->value('id'),
         'email'      => $email,
         'created_at' => now(),
@@ -166,7 +166,7 @@ test('o aviso espera quando as últimas 24h já gastaram o teto menos a reserva'
         }
     };
 
-    $registra = fn (int $quantos) => DB::table('emails_enviados')->insert(array_fill(0, $quantos, ['para' => 'x@example.com', 'assunto' => 'x', 'enviado_em' => now()]));
+    $registra = fn (int $quantos) => insereDoTenant('emails_enviados', array_fill(0, $quantos, ['para' => 'x@example.com', 'assunto' => 'x', 'enviado_em' => now()]));
     $passou   = false;
     $segue    = function () use (&$passou): void {
         $passou = true;
@@ -188,7 +188,7 @@ test('reenviar alcança só quem foi avisado há mais de um dia e não abriu o c
     $cria = function (string $email, ?string $acessadoEm, string $avisadoHa) use ($edicaoId): int {
         Certificado::factory()->emitido()->create(['email' => $email, 'acessado_em' => $acessadoEm]);
 
-        return (int) DB::table('avisos_certificado')->insertGetId([
+        return (int) insereIdDoTenant('avisos_certificado', [
             'edicao_id'  => $edicaoId, 'email' => $email, 'enviado_em' => now()->sub($avisadoHa),
             'created_at' => now(), 'updated_at' => now(),
         ]);

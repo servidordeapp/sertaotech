@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Tenancy\JobDaPlataforma;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Crypt;
@@ -23,7 +24,7 @@ use RuntimeException;
  * Guarde a APP_KEY fora do servidor: sem ela o backup não abre. Ao trocá-la,
  * deixe a antiga em APP_PREVIOUS_KEYS para os backups velhos continuarem lendo.
  */
-class BackupBanco implements ShouldQueue
+class BackupBanco implements ShouldQueue, JobDaPlataforma
 {
     use Queueable;
 

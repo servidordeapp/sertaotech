@@ -112,6 +112,7 @@ function importa(array $opcoes = []): Illuminate\Testing\PendingCommand
 {
     return test()->artisan('participantes:importar', [
         'arquivo'  => test()->arquivo,
+        '--tenant' => 'sertaotech',
         '--edicao' => 2026,
         '--por'    => test()->admin->email,
         ...$opcoes,

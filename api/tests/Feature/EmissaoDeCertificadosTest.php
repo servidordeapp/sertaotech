@@ -102,7 +102,7 @@ test('emitir a edição enfileira um job por rascunho e pede confirmação', fun
 
 test('edição sem modelo não emite', function () {
     $ano = 2099;
-    DB::table('edicoes')->insert(['ano' => $ano, 'created_at' => now(), 'updated_at' => now()]);
+    DB::table('edicoes')->insert(['tenant_id' => app(\App\Tenancy\TenantAtual::class)->exigir()->id, 'ano' => $ano, 'created_at' => now(), 'updated_at' => now()]);
     config()->set("certificados.edicoes.{$ano}", config('certificados.edicoes.2026'));
 
     $this->actingAs(User::factory()->create())

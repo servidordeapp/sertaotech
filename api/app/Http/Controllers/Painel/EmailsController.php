@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Painel;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmailEnviado;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * O que saiu de e-mail. Só admin: é o evento inteiro, não o recorte de um
@@ -24,9 +24,8 @@ class EmailsController extends Controller
             'por_pagina' => ['sometimes', 'integer', 'min:1', 'max:200'],
         ]);
 
-        // DB::table e não model: é como o listener que escreve nesta tabela
-        // (App\Listeners\RegistraEmailEnviado) já faz.
-        $consulta = DB::table('emails_enviados')->orderByDesc('enviado_em');
+        // toBase: linhas cruas como antes, já com o escopo do tenant aplicado.
+        $consulta = EmailEnviado::query()->toBase()->orderByDesc('enviado_em');
 
         $busca = trim($request->string('busca')->toString());
         if ($busca !== '') {

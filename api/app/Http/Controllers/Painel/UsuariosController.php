@@ -86,10 +86,10 @@ class UsuariosController extends Controller
         /** @var array{name: string, email: string, password?: string, perfis: list<int>} */
         return $request->validate([
             'name'     => ['required', 'string', 'max:120'],
-            'email'    => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($usuario)],
+            'email'    => ['required', 'email', 'max:190', Rule::unique('users', 'email')->where('tenant_id', app(\App\Tenancy\TenantAtual::class)->exigir()->id)->ignore($usuario)],
             'password' => [$usuario === null ? 'required' : 'nullable', Password::min(12)],
             'perfis'   => ['required', 'array', 'min:1'],
-            'perfis.*' => ['integer', Rule::exists('perfis', 'id')],
+            'perfis.*' => ['integer', Rule::exists('perfis', 'id')->where('tenant_id', app(\App\Tenancy\TenantAtual::class)->exigir()->id)],
         ]);
     }
 

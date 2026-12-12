@@ -32,7 +32,7 @@ test('a consulta devolve tudo que temos da pessoa e fica registrada', function (
     WaitlistEntry::factory()->create(['email' => 'ana@ex.com']);
     WaitlistEntry::factory()->palestrante()->create(['email' => 'ana@ex.com']);
     WaitlistEntry::factory()->create(['email' => 'outra@ex.com']);
-    DB::table('emails_enviados')->insert([
+    insereDoTenant('emails_enviados', [
         ['para' => 'ana@ex.com', 'assunto' => 'Inscrição recebida', 'enviado_em' => now()],
         ['para' => 'outra@ex.com', 'assunto' => 'Inscrição recebida', 'enviado_em' => now()],
     ]);
@@ -53,7 +53,7 @@ test('anonimizar apaga quem era e guarda a prova do consentimento', function () 
     $inscricao = WaitlistEntry::factory()->create([
         'email' => 'ana@ex.com', 'nome' => 'Ana', 'whatsapp' => '86999998888',
     ]);
-    DB::table('emails_enviados')->insert(['para' => 'ana@ex.com', 'assunto' => 'Oi', 'enviado_em' => now()]);
+    insereDoTenant('emails_enviados', ['para' => 'ana@ex.com', 'assunto' => 'Oi', 'enviado_em' => now()]);
 
     $this->actingAs(User::factory()->create())
         ->deleteJson('/api/painel/lgpd', ['email' => 'ana@ex.com'])
@@ -242,7 +242,7 @@ test('excluir uma pessoa do e-mail dividido não toca a outra nem o histórico d
     $deMae   = Participante::factory()->create(['email' => 'casa@ex.com', 'nome' => 'Maria José', 'pessoa_id' => $mae->id]);
     $doFilho = Participante::factory()->create(['email' => 'casa@ex.com', 'nome' => 'João Pedro', 'pessoa_id' => $filho->id]);
     $orfa    = WaitlistEntry::factory()->create(['email' => 'casa@ex.com', 'pessoa_id' => null]);
-    DB::table('emails_enviados')->insert(['para' => 'casa@ex.com', 'assunto' => 'Oi', 'enviado_em' => now()]);
+    insereDoTenant('emails_enviados', ['para' => 'casa@ex.com', 'assunto' => 'Oi', 'enviado_em' => now()]);
 
     $this->actingAs(User::factory()->create())
         ->deleteJson('/api/painel/lgpd', ['email' => 'casa@ex.com', 'pessoa_id' => $filho->id])

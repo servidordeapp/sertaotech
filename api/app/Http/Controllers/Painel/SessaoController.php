@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Painel;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Tenancy\TenantAtual;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +14,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Login do painel por sessão (Sanctum em modo SPA): o navegador guarda o
- * cookie, não há token no JavaScript. `painel.osertaotech.com.br` e
- * `api.osertaotech.com.br` são o mesmo domínio registrável, então o cookie
- * cruza os dois com SESSION_DOMAIN=.osertaotech.com.br.
+ * cookie, não há token no JavaScript. O cookie é host-only e tem nome por
+ * tenant (`st_{slug}_sessao`, ver OrigensPermitidas). O login só enxerga os
+ * usuários do tenant do endereço (escopo de `User`).
  */
 class SessaoController extends Controller
 {
@@ -54,7 +55,11 @@ class SessaoController extends Controller
 
     public static function resposta(User $usuario): JsonResponse
     {
+        $tenant = app(TenantAtual::class)->obter();
+
         return response()->json([
+            'tenant'         => $tenant === null ? null : ['slug' => $tenant->slug, 'nome' => $tenant->nome],
+            'marca'          => $tenant?->marca,
             'id'             => $usuario->id,
             'nome'           => $usuario->name,
             'email'          => $usuario->email,

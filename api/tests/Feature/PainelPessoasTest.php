@@ -127,7 +127,7 @@ function pessoaCompleta(): Pessoa
     App\Models\Certificado::factory()->emitido()->create([
         'pessoa_id' => $pessoa->id, 'participante_id' => $ingresso->id, 'email' => 'ana@ex.com', 'tipo' => 'participante',
     ]);
-    Illuminate\Support\Facades\DB::table('emails_enviados')->insert(['para' => 'ana@ex.com', 'assunto' => 'Oi', 'enviado_em' => now()]);
+    insereDoTenant('emails_enviados', ['para' => 'ana@ex.com', 'assunto' => 'Oi', 'enviado_em' => now()]);
 
     return $pessoa;
 }

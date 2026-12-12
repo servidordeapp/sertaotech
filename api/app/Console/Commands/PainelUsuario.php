@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\Perfil;
 use App\Models\User;
+use App\Tenancy\ExigeTenant;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -21,7 +22,10 @@ use function Laravel\Prompts\text;
  */
 class PainelUsuario extends Command
 {
+    use ExigeTenant;
+
     protected $signature = 'painel:usuario
+                            {--tenant= : Slug do produtor}
                             {--email= : E-mail de quem entra}
                             {--nome= : Nome exibido}
                             {--perfil= : Nome de um perfil existente (admin, comercial…)}';
@@ -30,6 +34,10 @@ class PainelUsuario extends Command
 
     public function handle(): int
     {
+        if (! $this->entraNoTenant()) {
+            return self::FAILURE;
+        }
+
         /** @var list<string> $perfis */
         $perfis = Perfil::query()->orderBy('id')->pluck('nome')->all();
 

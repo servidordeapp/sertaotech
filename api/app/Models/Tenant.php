@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $documento
  * @property string $fuso
  * @property string $prefixo_certificado
+ * @property array<string, string|null>|null $marca
  */
 class Tenant extends Model
 {

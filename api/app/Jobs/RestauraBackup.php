@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Tenancy\JobDaPlataforma;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Crypt;
@@ -18,7 +19,7 @@ use RuntimeException;
  * quebrado ou citar tabela que não existe, nada muda. Os dados mais novos que o
  * backup se perdem — é o que restaurar quer dizer.
  */
-class RestauraBackup implements ShouldQueue
+class RestauraBackup implements ShouldQueue, JobDaPlataforma
 {
     use Queueable;
 

@@ -4,12 +4,6 @@ declare(strict_types=1);
 
 return [
     /*
-     * `transicao`: o código novo convive com dados ainda sem dono (job sem
-     * tenant roda como o tenant legado, com aviso). `normal`: sem tenant, falha.
-     */
-    'modo' => env('TENANCY_MODO', 'transicao'),
-
-    /*
      * Liga o escopo global por tenant. Desligado, o sistema se comporta como
      * antes (passo "expandir" da migração); ligar é o passo 3 da implantação.
      */

@@ -6,13 +6,13 @@ namespace App\Jobs;
 
 use App\Jobs\Middleware\ReservaListaDeEspera;
 use App\Mail\CertificadoDisponivel;
+use App\Models\AvisoCertificado;
 use App\Models\Certificado;
 use App\Models\Edicao;
 use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\RateLimited;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -55,7 +55,7 @@ class AvisaCertificado implements ShouldQueue
 
     public function handle(): void
     {
-        $avisos = DB::table('avisos_certificado')->where('id', $this->avisoId);
+        $avisos = AvisoCertificado::query()->whereKey($this->avisoId);
 
         $marcou = (clone $avisos)->whereNull('enviado_em')->update(['enviado_em' => now(), 'updated_at' => now()]);
         if ($marcou === 0) {
@@ -63,8 +63,7 @@ class AvisaCertificado implements ShouldQueue
         }
 
         try {
-            /** @var object{edicao_id: int, email: string} $aviso */
-            $aviso = (clone $avisos)->first();
+            $aviso = (clone $avisos)->firstOrFail();
 
             $certificados = Certificado::query()
                 ->where('edicao_id', $aviso->edicao_id)

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -65,7 +64,7 @@ test('a série diária tem 30 dias, com os vazios zerados', function () {
 });
 
 test('volume de e-mail traz o do dia contra o teto do plano', function () {
-    DB::table('emails_enviados')->insert([
+    insereDoTenant('emails_enviados', [
         ['para' => 'a@b.co', 'assunto' => 'Oi', 'enviado_em' => now()],
         ['para' => 'c@d.co', 'assunto' => 'Oi', 'enviado_em' => now()],
         ['para' => 'e@f.co', 'assunto' => 'Antigo', 'enviado_em' => now()->subDays(45)],

@@ -83,7 +83,7 @@ test('exclusão pela LGPD apaga o PDF, anonimiza e cancela; rascunho sai inteiro
         'tipo'      => 'organizacao',
         'edicao_id' => Edicao::query()->where('ano', 2025)->value('id'),
     ]);
-    DB::table('avisos_certificado')->insert(['edicao_id' => $emitido->edicao_id, 'email' => 'ana@example.com', 'enviado_em' => now()]);
+    insereDoTenant('avisos_certificado', ['edicao_id' => $emitido->edicao_id, 'email' => 'ana@example.com', 'enviado_em' => now()]);
     $hashDoPdf = $emitido->pdf_sha256;
     $caminho   = (string) $emitido->pdf_caminho;
 

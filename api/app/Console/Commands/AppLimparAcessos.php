@@ -17,12 +17,13 @@ class AppLimparAcessos extends Command
 
     public function handle(): int
     {
+        // Rotina da plataforma: limpa os vencidos de todos os tenants.
         /** @var int $codigos */
-        $codigos = CodigoDeAcesso::query()->where('created_at', '<', now()->subDay())->delete();
+        $codigos = CodigoDeAcesso::semTenant(fn () => CodigoDeAcesso::query()->where('created_at', '<', now()->subDay())->delete());
         /** @var int $sessoes */
-        $sessoes = SessaoParticipante::query()
+        $sessoes = SessaoParticipante::semTenant(fn () => SessaoParticipante::query()
             ->where('ultimo_uso_em', '<=', now()->subDays(SessaoParticipante::INATIVIDADE_EM_DIAS))
-            ->delete();
+            ->delete());
 
         $this->info(sprintf('Códigos apagados: %d. Sessões apagadas: %d.', $codigos, $sessoes));
 

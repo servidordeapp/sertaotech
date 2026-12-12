@@ -22,7 +22,7 @@ tenants/sertaotech/
     "android_application_id": "br.com.osertaotech.participante",
     "ios_bundle_id": "br.com.osertaotech.participante"
   },
-  "servidor": { "url": "https://api.osertaotech.com.br" },
+  "servidor": { "url": "https://api.osertaotech.com.br", "tenant": "sertaotech" },
   "tema": {
     "cor_primaria": "#0B6E4F",
     "cor_secundaria": "#F2A900",
@@ -52,7 +52,7 @@ tenants/sertaotech/
 Falha com código de saída ≠ 0 e mensagem que diz o item, quando:
 
 1. slug ausente, inexistente (lista os existentes) ou `id` diferente do slug;
-2. falta qualquer campo obrigatório: `app.*`, `servidor.url` (https, exceto `localhost` em dev),
+2. falta qualquer campo obrigatório: `app.*`, `servidor.url` (https, exceto `localhost` em dev), `servidor.tenant` (slug enviado em `X-Tenant`),
    `tema.cor_primaria`, `legal.privacidade_url`, `legal.privacidade_versao`,
    `legal.pedido_exclusao_url`, `modulos`;
 3. falta `icone.png`, `abertura.png` ou `logo.png`, ou o ícone não tem 1024×1024;

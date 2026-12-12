@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
     test()->withHeader('Origin', 'http://localhost:5173');
 
-    DB::table('emails_enviados')->insert([
+    insereDoTenant('emails_enviados', [
         ['para' => 'ana@ex.com', 'assunto' => 'Inscrição recebida', 'enviado_em' => now()->subDay()],
         ['para' => 'bia@ex.com', 'assunto' => 'Nova inscrição', 'enviado_em' => now()],
     ]);

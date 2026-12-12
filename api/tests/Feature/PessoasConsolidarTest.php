@@ -26,7 +26,7 @@ beforeEach(function () {
 
 function consolida(array $opcoes = []): Illuminate\Testing\PendingCommand
 {
-    return test()->artisan('pessoas:consolidar', ['--por' => 'admin@ex.com', ...$opcoes]);
+    return test()->artisan('pessoas:consolidar', ['--tenant' => 'sertaotech', '--por' => 'admin@ex.com', ...$opcoes]);
 }
 
 test('uma pessoa só: o nome mais completo vem pré-selecionado e todas as fichas vinculam', function () {
@@ -93,7 +93,7 @@ test('--sem-perguntar decide só quando um nome contém o outro e adia o ambígu
 });
 
 test('sem terminal e sem --sem-perguntar o comando recusa rodar', function () {
-    $this->artisan('pessoas:consolidar', ['--por' => 'admin@ex.com', '--no-interaction' => true])->assertFailed();
+    $this->artisan('pessoas:consolidar', ['--tenant' => 'sertaotech', '--por' => 'admin@ex.com', '--no-interaction' => true])->assertFailed();
 
     expect(Pessoa::count())->toBe(0);
 });
@@ -101,7 +101,7 @@ test('sem terminal e sem --sem-perguntar o comando recusa rodar', function () {
 test('só admin responde pela consolidação', function () {
     User::factory()->perfil('curadoria')->create(['email' => 'cur@ex.com']);
 
-    $this->artisan('pessoas:consolidar', ['--por' => 'cur@ex.com', '--sem-perguntar' => true])->assertFailed();
+    $this->artisan('pessoas:consolidar', ['--tenant' => 'sertaotech', '--por' => 'cur@ex.com', '--sem-perguntar' => true])->assertFailed();
 
     expect(Pessoa::count())->toBe(0);
 });

@@ -8,9 +8,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use Illuminate\Support\Facades\Schema;
 
 uses(RefreshDatabase::class);
 
@@ -63,35 +61,12 @@ test('o tenant de quem chamou volta depois do job (driver sync roda dentro da re
     expect(JobQueRegistraOTenant::$viu)->toBe([$b->id]);
 });
 
-test('job sem tenant roda como o tenant legado, com aviso, em modo transição', function () {
-    $legado = criaTenant(['slug' => 'sertaotech']);
-    Log::spy();
-
-    Queue::connection('database')->push(new JobQueRegistraOTenant());
-    rodaUmJob();
-
-    expect(JobQueRegistraOTenant::$viu)->toBe([$legado->id]);
-    Log::shouldHaveReceived('warning')->once();
-});
-
-test('job sem tenant falha fora do modo transição', function () {
-    config(['tenancy.modo' => 'normal']);
+test('job sem tenant falha', function () {
     criaTenant(['slug' => 'sertaotech']);
 
     Queue::connection('database')->push(new JobQueRegistraOTenant());
     rodaUmJob();
 
     expect(JobQueRegistraOTenant::$viu)->toBe([])
-        ->and(app(TenantAtual::class)->obter())->toBeNull();
-});
-
-test('job sem tenant roda sem tenant, e sem erro, se a tabela tenants ainda não existe', function () {
-    criaTenant(['slug' => 'sertaotech']);
-    Schema::partialMock()->shouldReceive('hasTable')->with('tenants')->andReturn(false);
-
-    Queue::connection('database')->push(new JobQueRegistraOTenant());
-    rodaUmJob();
-
-    expect(JobQueRegistraOTenant::$viu)->toBe([null])
         ->and(app(TenantAtual::class)->obter())->toBeNull();
 });

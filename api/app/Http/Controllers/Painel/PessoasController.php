@@ -9,6 +9,7 @@ use App\Http\Resources\PessoaResource;
 use App\Http\Resources\PessoaResumoResource;
 use App\Models\Auditoria;
 use App\Models\Certificado;
+use App\Models\EmailEnviado;
 use App\Models\Palestrante;
 use App\Models\Pessoa;
 use App\Models\User;
@@ -18,7 +19,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -153,7 +153,7 @@ class PessoasController extends Controller
 
         if ($admin) {
             // O log guarda o destinatário como texto e não diz de que módulo veio: só o admin o lê.
-            foreach (DB::table('emails_enviados')->where('para', 'like', '%'.addcslashes($pessoa->email, '\\%_').'%')->get(['assunto', 'enviado_em']) as $email) {
+            foreach (EmailEnviado::query()->toBase()->where('para', 'like', '%'.addcslashes($pessoa->email, '\\%_').'%')->get(['assunto', 'enviado_em']) as $email) {
                 /** @var object{assunto: string, enviado_em: string} $email */
                 $evento(\Illuminate\Support\Carbon::parse((string) $email->enviado_em), 'email', 'E-mail enviado: '.$email->assunto);
             }

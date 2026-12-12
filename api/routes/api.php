@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\App\AcessoController;
 use App\Http\Controllers\App\CertificadosController as AppCertificadosController;
 use App\Http\Controllers\CertificadoPublicoController;
+use App\Http\Controllers\CronogramaPublicoController;
 use App\Http\Controllers\FeedbackPatrocinadorController;
 use App\Http\Controllers\Painel\AuditoriasController;
 use App\Http\Controllers\Painel\CertificadosController;
@@ -32,15 +33,29 @@ use App\Http\Controllers\Painel\ReceitasController;
 use App\Http\Controllers\Painel\ResumoOrcamentoController;
 use App\Http\Controllers\Painel\SessaoController;
 use App\Http\Controllers\Painel\UsuariosController;
+use App\Http\Controllers\Publico\TenantPorHostController;
 use App\Http\Controllers\WaitlistController;
 use App\Http\Middleware\AutenticaParticipante;
+use App\Tenancy\TenantDoUsuario;
 use Illuminate\Support\Facades\Route;
+
+Route::get('tenant-por-host', [TenantPorHostController::class, 'show'])->middleware('throttle:60,1');
 
 Route::post('lista-de-espera/{tipo}', [WaitlistController::class, 'store'])
     ->middleware('throttle:10,1');
 
 Route::post('feedback-patrocinador/{edicao:ano}', [FeedbackPatrocinadorController::class, 'store'])
     ->middleware('throttle:10,1');
+
+/*
+ * Público embutível (site do produtor): o tenant vem do prefixo `/api/p/{tenant}`.
+ * As rotas sem prefixo valem para o host registrado (tenant 1 em api.osertaotech.com.br).
+ */
+Route::prefix('p/{tenant}')->group(function (): void {
+    Route::post('lista-de-espera/{tipo}', [WaitlistController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('feedback-patrocinador/{edicao:ano}', [FeedbackPatrocinadorController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('cronograma/{token}', [CronogramaPublicoController::class, 'show'])->middleware('throttle:60,1');
+});
 
 // O código tem 60 bits: o limite é contra varredura, não contra adivinhação.
 Route::get('certificados/{codigo}', [CertificadoPublicoController::class, 'show'])
@@ -73,7 +88,7 @@ Route::prefix('app')->group(function (): void {
 Route::prefix('painel')->group(function (): void {
     Route::post('login', [SessaoController::class, 'store'])->middleware('throttle:login-painel');
 
-    Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware(['auth:sanctum', TenantDoUsuario::class])->group(function (): void {
         Route::post('logout', [SessaoController::class, 'destroy']);
         Route::get('me', [SessaoController::class, 'me']);
 

@@ -69,7 +69,7 @@ class PerfisController extends Controller
     {
         /** @var array{nome: string, descricao?: string|null, permissoes?: list<string>} */
         return $request->validate([
-            'nome'         => ['required', 'string', 'max:40', 'regex:/^[a-z][a-z0-9_-]*$/', Rule::unique('perfis', 'nome')->ignore($perfil)],
+            'nome'         => ['required', 'string', 'max:40', 'regex:/^[a-z][a-z0-9_-]*$/', Rule::unique('perfis', 'nome')->where('tenant_id', app(\App\Tenancy\TenantAtual::class)->exigir()->id)->ignore($perfil)],
             'descricao'    => ['nullable', 'string', 'max:200'],
             'permissoes'   => ['sometimes', 'array'],
             'permissoes.*' => ['string', Rule::exists('permissoes', 'chave')],

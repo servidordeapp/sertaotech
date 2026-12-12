@@ -56,14 +56,20 @@ class AppServiceProvider extends ServiceProvider
         // todo mundo atrás de um NAT; só e-mail deixaria qualquer um esgotar a
         // cota da pessoa. O código em si já tem 5 tentativas.
         RateLimiter::for('app-acesso', fn (Request $request) => [
-            Limit::perHour(5)->by('email|'.Str::lower($request->string('email')->toString())),
-            Limit::perHour(20)->by('ip|'.$request->ip()),
+            Limit::perHour(5)->by(self::tenantDaChave().'email|'.Str::lower($request->string('email')->toString())),
+            Limit::perHour(20)->by(self::tenantDaChave().'ip|'.$request->ip()),
         ]);
 
         // Verificar: contra varredura de código, por e-mail + IP e por IP.
         RateLimiter::for('app-verificar', fn (Request $request) => [
-            Limit::perMinute(10)->by('email|'.Str::lower($request->string('email')->toString()).'|'.$request->ip()),
-            Limit::perMinute(30)->by('ip|'.$request->ip()),
+            Limit::perMinute(10)->by(self::tenantDaChave().'email|'.Str::lower($request->string('email')->toString()).'|'.$request->ip()),
+            Limit::perMinute(30)->by(self::tenantDaChave().'ip|'.$request->ip()),
         ]);
+    }
+
+    /** Os limites do app são por tenant: o mesmo e-mail ou IP em dois produtores não divide cota. */
+    private static function tenantDaChave(): string
+    {
+        return 't'.(app(TenantAtual::class)->obter()->id ?? 0).'|';
     }
 }

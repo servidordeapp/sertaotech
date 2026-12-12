@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Certificado;
+use App\Tenancy\TenantAtual;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -20,24 +21,28 @@ class CertificadoPublicoController extends Controller
      */
     public function acesso(string $codigo): JsonResponse
     {
-        Certificado::query()
+        Certificado::semTenant(fn () => Certificado::query()
             ->where('codigo', strtoupper(trim($codigo)))
             ->whereNotNull('emitido_em')
             ->whereNull('revogado_em')
             ->whereNull('anonimizado_em')
             ->whereNull('acessado_em')
-            ->update(['acessado_em' => now()]);
+            ->update(['acessado_em' => now()]));
 
         return response()->json(null, 204);
     }
 
     public function show(string $codigo): JsonResponse
     {
-        $certificado = Certificado::query()
+        // Único uso público de `semTenant`: quem valida não sabe o tenant, o código sabe.
+        // Achado o certificado, o tenant dele passa a ser o ativo.
+        $certificado = Certificado::semTenant(fn () => Certificado::query()
             ->with('edicao')
             ->where('codigo', strtoupper(trim($codigo)))
             ->whereNotNull('emitido_em')
-            ->firstOr(fn () => abort(404, 'Certificado não encontrado.'));
+            ->firstOr(fn () => abort(404, 'Certificado não encontrado.')));
+
+        app(TenantAtual::class)->definir($certificado->tenant()->firstOrFail());
 
         // Cancelado pela LGPD: nem nome nem data do pedido. O hash fica, e a
         // conferência do arquivo continua provando que o PDF é original.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Painel;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmailEnviado;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Http\JsonResponse;
@@ -156,7 +157,7 @@ class MetricasController extends Controller
     {
         $inicio = Carbon::now(self::FUSO)->subDays(self::DIAS - 1)->startOfDay();
 
-        $porDia = DB::table('emails_enviados')
+        $porDia = EmailEnviado::query()->toBase()
             ->where('enviado_em', '>=', $inicio->copy()->utc())
             ->pluck('enviado_em')
             ->countBy($this->diaLocal(...));
@@ -170,7 +171,7 @@ class MetricasController extends Controller
         return [
             'hoje'          => (int) ($porDia[Carbon::now(self::FUSO)->toDateString()] ?? 0),
             'limite_diario' => config()->integer('mail.limite_diario'),
-            'total'         => DB::table('emails_enviados')->count(),
+            'total'         => EmailEnviado::query()->count(),
             'por_dia'       => $dias,
         ];
     }

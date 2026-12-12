@@ -9,6 +9,7 @@ use App\Http\Resources\CertificadoResource;
 use App\Jobs\AvisaCertificado;
 use App\Jobs\EmiteCertificado;
 use App\Models\Auditoria;
+use App\Models\AvisoCertificado;
 use App\Models\Certificado;
 use App\Models\Edicao;
 use App\Models\Participante;
@@ -21,7 +22,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -60,8 +60,8 @@ class CertificadosController extends Controller
                 // Dos emitidos válidos, quantos já abriram a página pelo botão do e-mail.
                 'acessaram' => (clone $daEdicao)->whereNotNull('emitido_em')->whereNull('revogado_em')->whereNull('anonimizado_em')->whereNotNull('acessado_em')->count(),
                 // Por e-mail, não por certificado: um aviso leva todos os do endereço.
-                'avisados'       => DB::table('avisos_certificado')->where('edicao_id', $edicao->id)->whereNotNull('enviado_em')->count(),
-                'avisos_na_fila' => DB::table('avisos_certificado')->where('edicao_id', $edicao->id)->whereNull('enviado_em')->count(),
+                'avisados'       => AvisoCertificado::query()->where('edicao_id', $edicao->id)->whereNotNull('enviado_em')->count(),
+                'avisos_na_fila' => AvisoCertificado::query()->where('edicao_id', $edicao->id)->whereNull('enviado_em')->count(),
             ],
             'atividades' => $this->configDa($edicao)['atividades'],
         ]);
@@ -121,7 +121,7 @@ class CertificadosController extends Controller
 
         $enfileirados = 0;
         foreach ($emails as $email) {
-            $inseriu = DB::table('avisos_certificado')->insertOrIgnore([
+            $inseriu = AvisoCertificado::query()->insertOrIgnore([
                 'tenant_id'  => $edicao->tenant_id,
                 'edicao_id'  => $edicao->id,
                 'email'      => $email,
@@ -131,7 +131,7 @@ class CertificadosController extends Controller
 
             if ($inseriu === 1) {
                 /** @var int $avisoId */
-                $avisoId = DB::table('avisos_certificado')->where('edicao_id', $edicao->id)->where('email', $email)->value('id');
+                $avisoId = AvisoCertificado::query()->where('edicao_id', $edicao->id)->where('email', $email)->value('id');
                 AvisaCertificado::dispatch($avisoId)->delay($quando);
                 $enfileirados++;
             }
@@ -154,23 +154,23 @@ class CertificadosController extends Controller
 
         $certificadosDoAviso = fn (QueryBuilder $consulta): QueryBuilder => $consulta
             ->from('certificados as c')
-            ->whereColumn('c.edicao_id', 'a.edicao_id')
-            ->whereColumn('c.email', 'a.email')
+            ->whereColumn('c.edicao_id', 'avisos_certificado.edicao_id')
+            ->whereColumn('c.email', 'avisos_certificado.email')
             ->whereNotNull('c.emitido_em')
             ->whereNull('c.revogado_em')
             ->whereNull('c.anonimizado_em');
 
         /** @var list<int> $avisoIds */
-        $avisoIds = DB::table('avisos_certificado as a')
-            ->where('a.edicao_id', $edicao->id)
-            ->where('a.enviado_em', '<', now()->subDay())
+        $avisoIds = AvisoCertificado::query()
+            ->where('edicao_id', $edicao->id)
+            ->where('enviado_em', '<', now()->subDay())
             ->whereExists($certificadosDoAviso)
             ->whereNotExists(fn (QueryBuilder $consulta): QueryBuilder => $certificadosDoAviso($consulta)->whereNotNull('c.acessado_em'))
-            ->pluck('a.id')
+            ->pluck('id')
             ->all();
 
         foreach ($avisoIds as $avisoId) {
-            DB::table('avisos_certificado')->where('id', $avisoId)->update(['enviado_em' => null, 'updated_at' => now()]);
+            AvisoCertificado::query()->whereKey($avisoId)->update(['enviado_em' => null, 'updated_at' => now()]);
             AvisaCertificado::dispatch($avisoId);
         }
 

@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Tenancy\JobDaPlataforma;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
 
 /** Apaga do bucket os backups criados há mais de 30 dias. */
-class LimpaBackups implements ShouldQueue
+class LimpaBackups implements ShouldQueue, JobDaPlataforma
 {
     use Queueable;
 

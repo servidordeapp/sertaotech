@@ -11,6 +11,7 @@ use App\Models\Participante;
 use App\Models\Pessoa;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Tenancy\ExigeTenant;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -26,6 +27,8 @@ use Illuminate\Support\Facades\DB;
  */
 class PessoasConsolidar extends Command
 {
+    use ExigeTenant;
+
     private const UMA    = 'Uma pessoa só';
     private const VARIAS = 'Pessoas diferentes (uma por nome)';
     private const ADIAR  = 'Decidir depois';
@@ -41,6 +44,7 @@ class PessoasConsolidar extends Command
     ];
 
     protected $signature = 'pessoas:consolidar
+                            {--tenant= : Slug do produtor}
                             {--por= : E-mail do admin que responde pelas decisões}
                             {--dry-run : Pergunta e mostra o resumo, mas não grava nada}
                             {--sem-perguntar : Sem terminal: assume "uma pessoa" só quando um nome contém o outro e adia o resto}';
@@ -54,6 +58,10 @@ class PessoasConsolidar extends Command
 
     public function handle(): int
     {
+        if (! $this->entraNoTenant()) {
+            return self::FAILURE;
+        }
+
         $simula = (bool) $this->option('dry-run');
 
         if (! $this->input->isInteractive() && ! $this->option('sem-perguntar')) {

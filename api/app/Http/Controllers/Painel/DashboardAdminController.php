@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Models\Auditoria;
 use App\Models\Edicao;
+use App\Models\EmailEnviado;
 use App\Models\Participante;
 use App\Models\User;
 use App\Models\WaitlistEntry;
@@ -15,7 +16,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Dashboard do admin: o evento inteiro numa página. As pendências de cada área
@@ -186,7 +186,7 @@ class DashboardAdminController extends Controller
     private function emails(): array
     {
         return [
-            'hoje'          => DB::table('emails_enviados')->where('enviado_em', '>=', now()->subDay())->count(),
+            'hoje'          => EmailEnviado::query()->where('enviado_em', '>=', now()->subDay())->count(),
             'limite_diario' => config()->integer('mail.limite_diario'),
         ];
     }

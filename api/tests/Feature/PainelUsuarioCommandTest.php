@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 uses(RefreshDatabase::class);
 
 test('cria o usuário do painel com papel e senha guardada em hash', function () {
-    $this->artisan('painel:usuario', ['--email' => 'joana@ex.com', '--nome' => 'Joana', '--perfil' => 'comercial'])
+    $this->artisan('painel:usuario', ['--tenant' => 'sertaotech', '--email' => 'joana@ex.com', '--nome' => 'Joana', '--perfil' => 'comercial'])
         ->expectsQuestion('Senha', 'senha-bem-comprida')
         ->assertSuccessful();
 
@@ -22,7 +22,7 @@ test('cria o usuário do painel com papel e senha guardada em hash', function ()
 test('rodar de novo com o mesmo e-mail troca papel e senha em vez de duplicar', function () {
     User::factory()->perfil('curadoria')->create(['email' => 'joana@ex.com']);
 
-    $this->artisan('painel:usuario', ['--email' => 'joana@ex.com', '--nome' => 'Joana', '--perfil' => 'admin'])
+    $this->artisan('painel:usuario', ['--tenant' => 'sertaotech', '--email' => 'joana@ex.com', '--nome' => 'Joana', '--perfil' => 'admin'])
         ->expectsQuestion('Senha', 'outra-senha-comprida')
         ->assertSuccessful();
 
@@ -31,7 +31,7 @@ test('rodar de novo com o mesmo e-mail troca papel e senha em vez de duplicar', 
 });
 
 test('recusa senha curta e papel que não existe', function (string $papel, string $senha) {
-    $this->artisan('painel:usuario', ['--email' => 'joana@ex.com', '--nome' => 'Joana', '--perfil' => $papel])
+    $this->artisan('painel:usuario', ['--tenant' => 'sertaotech', '--email' => 'joana@ex.com', '--nome' => 'Joana', '--perfil' => $papel])
         ->expectsQuestion('Senha', $senha)
         ->assertFailed();
 

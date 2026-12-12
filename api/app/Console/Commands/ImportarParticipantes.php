@@ -10,6 +10,7 @@ use App\Models\Participante;
 use App\Models\Pessoa;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Tenancy\ExigeTenant;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,8 @@ use ZipArchive;
  */
 class ImportarParticipantes extends Command
 {
+    use ExigeTenant;
+
     /** Campo interno => título da coluna na planilha. */
     private const COLUNAS = [
         'ingresso'    => 'Nº ingresso',
@@ -62,7 +65,8 @@ class ImportarParticipantes extends Command
 
     protected $signature = 'participantes:importar
                             {arquivo : Planilha .xlsx exportada da plataforma de ingressos}
-                            {--edicao= : Ano da edição}
+                            {--tenant= : Slug do produtor}
+                            {--edicao= : Slug da edição (hoje, o ano)}
                             {--por= : E-mail do admin que responde pela importação}
                             {--dry-run : Valida e mostra os totais sem gravar nada}';
 
@@ -70,7 +74,11 @@ class ImportarParticipantes extends Command
 
     public function handle(): int
     {
-        $edicao  = Edicao::query()->where('ano', $this->option('edicao'))->first();
+        if (! $this->entraNoTenant()) {
+            return self::FAILURE;
+        }
+
+        $edicao  = Edicao::query()->where(fn ($consulta) => $consulta->where('slug', $this->option('edicao'))->orWhere('ano', $this->option('edicao')))->first();
         $usuario = User::query()->where('email', $this->option('por'))->first();
 
         if ($edicao === null) {

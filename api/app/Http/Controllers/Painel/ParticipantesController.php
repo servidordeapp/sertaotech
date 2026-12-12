@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Painel;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ParticipanteResource;
+use App\Models\Certificado;
 use App\Models\Edicao;
 use App\Models\Participante;
+use App\Models\WaitlistEntry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -63,9 +65,9 @@ class ParticipantesController extends Controller
         $email = 'lower(trim(email)) as email';
 
         return DB::query()->fromSub(
-            DB::table('participantes')->whereNull('anonimizado_em')->selectRaw($email)
-                ->union(DB::table('waitlist_entries')->whereNull('anonimizado_em')->selectRaw($email))
-                ->union(DB::table('certificados')->whereNull('anonimizado_em')->selectRaw($email)),
+            Participante::query()->whereNull('anonimizado_em')->selectRaw($email)->toBase()
+                ->union(WaitlistEntry::query()->whereNull('anonimizado_em')->selectRaw($email)->toBase())
+                ->union(Certificado::query()->whereNull('anonimizado_em')->selectRaw($email)->toBase()),
             'emails',
         )->count();
     }

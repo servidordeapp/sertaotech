@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
-use App\Tenancy\TenantAtual;
+use App\Models\EmailEnviado;
 use Illuminate\Mail\Events\MessageSent;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\Mime\Address;
 use Throwable;
 
@@ -18,9 +17,8 @@ class RegistraEmailEnviado
         // O e-mail já saiu. Falha de registro não pode derrubar o job: o worker
         // retentaria e a pessoa receberia o mesmo e-mail de novo.
         try {
-            DB::table('emails_enviados')->insert([
-                'tenant_id' => app(TenantAtual::class)->obter()?->getKey(),
-                'para'      => implode(', ', array_map(
+            EmailEnviado::query()->create([
+                'para' => implode(', ', array_map(
                     fn (Address $destinatario): string => $destinatario->getAddress(),
                     $event->message->getTo(),
                 )),

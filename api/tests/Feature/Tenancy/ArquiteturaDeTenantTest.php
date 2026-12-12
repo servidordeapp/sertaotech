@@ -15,23 +15,6 @@ const SEM_ESCOPO = [
     'dominios' => 'é por ela que o tenant é descoberto (tenant_id nulo = plataforma)',
 ];
 
-/**
- * Arquivos que ainda usam `DB::table()` numa tabela de tenant. Saem da lista na
- * T040, quando viram modelos escopados. Lista só encolhe.
- */
-const PENDENTES_DA_T040 = [
-    'Http/Controllers/Painel/CertificadosController.php',
-    'Http/Controllers/Painel/DashboardAdminController.php',
-    'Http/Controllers/Painel/EmailsController.php',
-    'Http/Controllers/Painel/LgpdController.php',
-    'Http/Controllers/Painel/MetricasController.php',
-    'Http/Controllers/Painel/ParticipantesController.php',
-    'Http/Controllers/Painel/PessoasController.php',
-    'Jobs/AvisaCertificado.php',
-    'Jobs/Middleware/ReservaListaDeEspera.php',
-    'Listeners/RegistraEmailEnviado.php',
-];
-
 /** Rotinas da plataforma: enxergam todos os tenants de propósito. */
 const EXCECOES = [
     'Jobs/BackupBanco.php',
@@ -91,8 +74,7 @@ test('nenhum DB::table de tabela com tenant_id fora das exceções', function ()
         $caminho = str_replace(app_path().'/', '', (string) $arquivo);
 
         if ($arquivo->getExtension() !== 'php' || in_array($caminho, EXCECOES, true)
-            || str_starts_with($caminho, 'Console/Commands/Tenancy')
-            || in_array($caminho, PENDENTES_DA_T040, true)) {
+            || str_starts_with($caminho, 'Console/Commands/Tenancy')) {
             continue;
         }
 
@@ -104,16 +86,6 @@ test('nenhum DB::table de tabela com tenant_id fora das exceções', function ()
     }
 
     expect($achados)->toBe([]);
-});
-
-test('a lista de pendências da T040 não guarda arquivo que já foi limpo', function () {
-    $tabelas = tabelasComTenantId();
-
-    foreach (PENDENTES_DA_T040 as $caminho) {
-        preg_match_all("/DB::table\(\s*'([a-z_]+)(?:\s+as\s+\w+)?'/", (string) file_get_contents(app_path($caminho)), $m);
-
-        expect(array_intersect($m[1], $tabelas))->not->toBeEmpty("{$caminho} já não usa DB::table de tenant: tire da lista");
-    }
 });
 
 test('todo insert por DB::table numa tabela de tenant grava o tenant_id', function () {
