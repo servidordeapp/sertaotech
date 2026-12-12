@@ -10,7 +10,7 @@ uses(RefreshDatabase::class);
 
 /** O `db:seed` do deploy roda sem tenant ativo e com o escopo ligado. */
 test('sem tenant ativo, o seeder dá os perfis a cada tenant e é idempotente', function () {
-    [$a, $b] = [criaTenant(), criaTenant()];
+    [$a, $b]   = [criaTenant(), criaTenant()];
     $esperados = count(config()->array('permissoes.perfis'));
 
     (new PerfisPermissoesSeeder())->run();

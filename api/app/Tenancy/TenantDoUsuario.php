@@ -29,7 +29,12 @@ class TenantDoUsuario
         $doUsuario = $request->user()?->getAttribute('tenant_id');
         $doRequest = $contexto->obter()?->getKey();
 
-        abort_if($doUsuario === null || $doRequest === null || (string) $doUsuario !== (string) $doRequest, 401, __('app.nao_autenticado'));
+        // Host da plataforma: sem tenant no request, só entra quem também não tem tenant.
+        $igual = is_scalar($doUsuario) && is_scalar($doRequest)
+            ? (string) $doUsuario === (string) $doRequest
+            : $doUsuario === null && $doRequest === null;
+
+        abort_unless($igual, 401, __('app.nao_autenticado'));
 
         /** @var Response $resposta */
         $resposta = $next($request);

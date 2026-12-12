@@ -11,13 +11,13 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 uses(RefreshDatabase::class);
 
-function passaPeloTenantDoUsuario(mixed $tenantIdDoUsuario, ?object $tenant): int
+function passaPeloTenantDoUsuario(mixed $tenantIdDoUsuario, ?App\Models\Tenant $tenant): int
 {
     $usuario = new User();
     $usuario->setRawAttributes(['tenant_id' => $tenantIdDoUsuario]);
     $request = Request::create('/');
     $request->setUserResolver(fn () => $usuario);
-    app(TenantAtual::class)->definir($tenant);
+    $tenant === null ? app(TenantAtual::class)->limpar() : app(TenantAtual::class)->definir($tenant);
 
     try {
         return (new TenantDoUsuario())->handle($request, fn () => response('ok'))->getStatusCode();
@@ -38,4 +38,8 @@ test('usuário de outro tenant ou sem tenant leva 401', function () {
 
     expect(passaPeloTenantDoUsuario((string) $b->id, $a))->toBe(401)
         ->and(passaPeloTenantDoUsuario(null, $a))->toBe(401);
+});
+
+test('host da plataforma: usuário sem tenant passa em request sem tenant', function () {
+    expect(passaPeloTenantDoUsuario(null, null))->toBe(200);
 });

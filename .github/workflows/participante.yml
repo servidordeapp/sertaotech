@@ -37,3 +37,36 @@ jobs:
           for t in $(dart run tool/tenant.dart listar); do
             dart run tool/tenant.dart validar "$t"
           done
+
+  # Garante que o app compila de ponta a ponta (Gradle, resValue do tenant, NDK) e
+  # deixa o APK de debug para baixar. Debug: não precisa de keystore nem de segredo.
+  # APK assinado e distribuição (Firebase App Distribution) entram quando houver
+  # keystore e tenant de produção definidos, com os segredos no repositório.
+  apk:
+    needs: qualidade
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: participante
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: participante/android/**/*.gradle*
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - run: flutter pub get
+      # Pelo script: ele grava o tenant.properties antes do Gradle.
+      - name: Build do APK (tenant sertaotech)
+        run: ./tool/build.sh sertaotech apk --debug --build-number=${{ github.run_number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: participante-sertaotech-debug
+          path: participante/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
