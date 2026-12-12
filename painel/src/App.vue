@@ -9,7 +9,7 @@ import Estado from './components/Estado.vue';
 import Marca from './components/Marca.vue';
 import Pagina from './components/Pagina.vue';
 import SeletorEdicao from './components/SeletorEdicao.vue';
-import { auth, pode, sai } from './auth.js';
+import { auth, ehDaPlataforma, pode, sai } from './auth.js';
 import { carregaEdicoes } from './edicao.js';
 
 const route = useRoute();
@@ -47,6 +47,10 @@ const GRUPOS = [
     itens: [{ nome: 'orcamento', rotulo: 'Orçamento', icone: 'pi-wallet' }],
   },
   {
+    rotulo: 'Plataforma',
+    itens: [{ nome: 'plataforma-tenants', rotulo: 'Produtores', icone: 'pi-building' }],
+  },
+  {
     rotulo: 'Acesso',
     itens: [
       { nome: 'usuarios', rotulo: 'Usuários', icone: 'pi-user-edit' },
@@ -59,6 +63,9 @@ const GRUPOS = [
 const PRIORIDADE_DAS_ABAS = ['dashboard', 'inscricoes', 'orcamento', 'palestrantes', 'apresentacoes', 'metricas'];
 
 function podeVer(meta) {
+  // Sem tenant só há a gestão de produtores; com tenant, essa tela não existe.
+  if (meta.superadmin || ehDaPlataforma()) return Boolean(meta.superadmin && ehDaPlataforma());
+
   return meta.admin ? Boolean(auth.usuario?.admin) : pode(meta.permissao);
 }
 
@@ -101,7 +108,7 @@ watch(recolhida, (valor) => {
 });
 
 watch(() => auth.usuario, (usuario) => {
-  if (usuario) carregaEdicoes();
+  if (usuario && auth.tenant) carregaEdicoes();
 }, { immediate: true });
 
 async function sair() {
@@ -160,7 +167,7 @@ const opcoesDaConta = [
 
           <Marca claro legenda="Painel" class="barra__marca" />
 
-          <SeletorEdicao />
+          <SeletorEdicao v-if="auth.tenant" />
 
           <Tag v-if="auth.usuario.perfil" :value="auth.usuario.perfil" class="barra__papel" />
 

@@ -27,9 +27,15 @@ export function pode(permissao) {
   return [permissao].flat().some((chave) => usuario.permissoes.includes(chave));
 }
 
+/** Superadmin no host da plataforma: sem tenant, só enxerga a gestão de produtores. */
+export function ehDaPlataforma() {
+  return Boolean(auth.usuario?.superadmin && !auth.tenant);
+}
+
 /** Todo mundo logado tem um dashboard (cada perfil o seu, por enquanto só o esqueleto). */
 export function telaInicial() {
-  return { name: 'dashboard' };
+  // A conta da plataforma não tem tenant, então não tem dashboard: começa nos produtores.
+  return { name: ehDaPlataforma() ? 'plataforma-tenants' : 'dashboard' };
 }
 
 /** O /me e o login devolvem o usuário com `tenant` e `marca` ao lado. */

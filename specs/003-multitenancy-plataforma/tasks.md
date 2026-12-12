@@ -143,25 +143,25 @@
 
 ### Testes primeiro
 
-- [ ] T054 [P] [US3] Teste `api/tests/Feature/Plataforma/TenantsTest.php`: criar (valida slug único e `[a-z0-9-]`), listar, editar, suspender, encerrar; só `superadmin`; 403 para admin de tenant; `Auditoria` com `via_plataforma`
-- [ ] T055 [P] [US3] Teste `api/tests/Feature/Plataforma/ModeloDeTenantTest.php`: tenant novo recebe perfis padrão (admin, comercial, curadoria, financeiro), `eh_admin` só no admin, e nenhum dado de outro tenant
-- [ ] T056 [P] [US3] Teste `api/tests/Feature/Plataforma/ConviteDoAdministradorTest.php`: e-mail de convite enfileirado com marca do tenant (padrão da plataforma por ora), link único e com validade
-- [ ] T057 [P] [US3] Teste `api/tests/Feature/Plataforma/TenantSuspensoTest.php`: painel e formulário público respondem 423; jobs do tenant suspenso não enviam e-mail
-- [ ] T058 [P] [US3] Teste `api/tests/Feature/Painel/AceiteDeConviteTest.php`: aceitar cria a conta no tenant do convite, token de uso único, expirado recusado, e-mail igual em outro tenant permitido
-- [ ] T059 [P] [US3] Teste `api/tests/Feature/Painel/RecuperacaoDeSenhaTest.php`: pedido com resposta idêntica para e-mail existente e inexistente, e-mail com marca e link no subdomínio do tenant, token de uso único, expira em 60 min, redefinir encerra as sessões da conta, token do tenant A não vale no B, limite de tentativas, superadmin só no host da plataforma
+- [X] T054 [P] [US3] Teste `api/tests/Feature/Plataforma/TenantsTest.php`: criar (valida slug único e `[a-z0-9-]`), listar, editar, suspender, encerrar; só `superadmin`; 403 para admin de tenant; `Auditoria` com `via_plataforma`
+- [X] T055 [P] [US3] Teste `api/tests/Feature/Plataforma/ModeloDeTenantTest.php`: tenant novo recebe perfis padrão (admin, comercial, curadoria, financeiro), `eh_admin` só no admin, e nenhum dado de outro tenant
+- [X] T056 [P] [US3] Teste `api/tests/Feature/Plataforma/ConviteDoAdministradorTest.php`: e-mail de convite enfileirado com marca do tenant (padrão da plataforma por ora), link único e com validade
+- [X] T057 [P] [US3] Teste `api/tests/Feature/Plataforma/TenantSuspensoTest.php`: painel e formulário público respondem 423; jobs do tenant suspenso não enviam e-mail
+- [X] T058 [P] [US3] Teste `api/tests/Feature/Painel/AceiteDeConviteTest.php`: aceitar cria a conta no tenant do convite, token de uso único, expirado recusado, e-mail igual em outro tenant permitido
+- [X] T059 [P] [US3] Teste `api/tests/Feature/Painel/RecuperacaoDeSenhaTest.php`: pedido com resposta idêntica para e-mail existente e inexistente, e-mail com marca e link no subdomínio do tenant, token de uso único, expira em 60 min, redefinir encerra as sessões da conta, token do tenant A não vale no B, limite de tentativas, superadmin só no host da plataforma
 
 ### Implementação
 
-- [ ] T060 [US3] Migration `api/database/migrations/2026_12_21_100000_add_superadmin.php` (se `convites` já existe pela T012, só ajustes); `Gate::define('plataforma')` em `api/app/Providers/AppServiceProvider.php` restrito ao host da plataforma; ajustar `Gate::before` para `eh_admin` do próprio tenant (`api/app/Models/User.php`, `api/app/Models/Perfil.php`); e-mail do superadmin único validado na aplicação (MySQL permite vários `NULL`)
-- [ ] T061 [US3] Criar `api/database/seeders/ModeloDeTenantSeeder.php` e `api/app/Tenancy/CriaTenant.php` (perfis padrão a partir de `api/config/permissoes.php`, que passa a ser só catálogo de permissões; vínculo `perfil_tipos_inscricao` entra na US5)
-- [ ] T062 [US3] Criar `api/app/Http/Controllers/Plataforma/TenantsController.php` e rotas `/api/plataforma/tenants` em `api/routes/api.php` conforme `contracts/api-painel.md`; criar tenant registra `{slug}.<base>` (painel e API) em `dominios` e envia o convite com link no subdomínio
-- [ ] T063 [US3] Criar `api/app/Mail/ConviteDeUsuario.php` e views `api/resources/views/mail/convite-usuario*.blade.php` (usa `Marca`; padrão da plataforma até a US6)
-- [ ] T064 [US3] Migration `api/database/migrations/2026_12_21_110000_redefinicoes_senha.php` (`redefinicoes_senha` conforme `data-model.md`) e `api/app/Models/RedefinicaoSenha.php`
-- [ ] T065 [US3] Aceite de convite e recuperação de senha: `api/app/Http/Controllers/Painel/{Convites,Senha}Controller.php` (rotas públicas `POST /painel/convites/{token}/aceitar`, `/painel/esqueci-senha`, `/painel/redefinir-senha` em `api/routes/api.php` com `throttle` por tenant e IP) e `api/app/Mail/RedefinirSenha.php` com view em `api/resources/views/mail/` usando `Marca`
-- [ ] T066 [US3] Painel: `painel/src/views/{EsqueciSenha,RedefinirSenha,AceitarConvite}.vue`, rotas públicas em `painel/src/router.js` e link "Esqueci minha senha" em `Login.vue`
-- [ ] T067 [P] [US3] `api/app/Console/Commands/PainelUsuario.php`: opção `--superadmin` para criar o primeiro superadmin (sem tenant)
-- [ ] T068 [US3] Painel: tela `painel/src/views/plataforma/Tenants.vue` (lista, novo, suspender) e item de menu só para superadmin em `painel/src/router.js` e `painel/src/App.vue`; erro no campo e em toast (Princípio VII)
-- [ ] T069 [US3] Superadmin dentro de um tenant só com `X-Tenant` explícito: `api/app/Tenancy/ResolveTenant.php` sinaliza `via_plataforma` no contexto e `api/app/Models/Auditoria.php` grava em toda requisição dele
+- [X] T060 [US3] Migration `api/database/migrations/2026_12_21_100000_add_superadmin.php` (só ajustes: `convites.nome` e backfill de `perfis.eh_admin`); `Gate::define('plataforma')` em `api/app/Providers/AppServiceProvider.php` restrito ao host da plataforma; ajustar `Gate::before` para `eh_admin` do próprio tenant (`api/app/Models/User.php`, `api/app/Models/Perfil.php`); e-mail do superadmin único validado na aplicação (MySQL permite vários `NULL`)
+- [X] T061 [US3] (reaproveita `PerfisPermissoesSeeder` em vez de criar `ModeloDeTenantSeeder`) Criar `api/app/Tenancy/CriaTenant.php` (perfis padrão a partir de `api/config/permissoes.php`, que passa a ser só catálogo de permissões; vínculo `perfil_tipos_inscricao` entra na US5)
+- [X] T062 [US3] Criar `api/app/Http/Controllers/Plataforma/TenantsController.php` e rotas `/api/plataforma/tenants` em `api/routes/api.php` conforme `contracts/api-painel.md`; criar tenant registra `{slug}.<base>` (painel e API) em `dominios` e envia o convite com link no subdomínio
+- [X] T063 [US3] Criar `api/app/Mail/ConviteDeUsuario.php` e views `api/resources/views/mail/convite-usuario*.blade.php` (usa `Marca`; padrão da plataforma até a US6)
+- [X] T064 [US3] Migration `api/database/migrations/2026_12_21_110000_redefinicoes_senha.php` (`redefinicoes_senha` conforme `data-model.md`) e `api/app/Models/RedefinicaoSenha.php`
+- [X] T065 [US3] Aceite de convite e recuperação de senha: `api/app/Http/Controllers/Painel/{Convites,Senha}Controller.php` (rotas públicas `POST /painel/convites/{token}/aceitar`, `/painel/esqueci-senha`, `/painel/redefinir-senha` em `api/routes/api.php` com `throttle` por tenant e IP) e `api/app/Mail/RedefinirSenha.php` com view em `api/resources/views/mail/` usando `Marca`
+- [X] T066 [US3] Painel: `painel/src/views/{EsqueciSenha,RedefinirSenha,AceitarConvite}.vue`, rotas públicas em `painel/src/router.js` e link "Esqueci minha senha" em `Login.vue`
+- [X] T067 [P] [US3] `api/app/Console/Commands/PainelUsuario.php`: opção `--superadmin` para criar o primeiro superadmin (sem tenant)
+- [X] T068 [US3] Painel: tela `painel/src/views/plataforma/Tenants.vue` (lista, novo, suspender) e item de menu só para superadmin em `painel/src/router.js` e `painel/src/App.vue`; erro no campo e em toast (Princípio VII)
+- [X] T069 [US3] Superadmin dentro de um tenant só com `X-Tenant` explícito: `api/app/Tenancy/ResolveTenant.php` sinaliza `via_plataforma` no contexto e `api/app/Models/Auditoria.php` grava em toda requisição dele
 
 **Checkpoint**: segundo cliente já pode ser criado (histórias P1 completas). **MVP.**
 

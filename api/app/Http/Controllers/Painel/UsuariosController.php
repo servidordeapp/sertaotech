@@ -23,7 +23,7 @@ class UsuariosController extends Controller
 {
     public function index(): JsonResponse
     {
-        $usuarios = User::query()->with('perfis:perfis.id,perfis.nome')->orderBy('name')->get();
+        $usuarios = User::query()->where('superadmin', false)->with('perfis:perfis.id,perfis.nome')->orderBy('name')->get();
 
         return response()->json(['data' => $usuarios->map(fn (User $usuario): array => $this->formata($usuario))]);
     }

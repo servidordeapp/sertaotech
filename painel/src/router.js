@@ -20,10 +20,14 @@ import Participantes from './views/Participantes.vue';
 import Pessoa from './views/Pessoa.vue';
 import Pessoas from './views/Pessoas.vue';
 import Usuarios from './views/Usuarios.vue';
+import EsqueciSenha from './views/EsqueciSenha.vue';
+import RedefinirSenha from './views/RedefinirSenha.vue';
+import AceitarConvite from './views/AceitarConvite.vue';
+import Tenants from './views/plataforma/Tenants.vue';
 
 /**
  * `permissao` (uma chave ou uma lista, basta uma) é o que libera a tela, e `admin`
- * a reserva ao perfil admin; sem nenhum dos dois, todo mundo logado. O App.vue usa
+ * a reserva ao perfil admin (`superadmin`, à conta da plataforma); sem nenhum dos dois, todo mundo logado. O App.vue usa
  * isto para montar o menu e para mostrar o 403 no lugar da tela, sem montá-la. Não
  * é a tranca: a api responde 403 de qualquer jeito. `porEdicao` liga o seletor, e
  * `edicaoEncerrada` abre na última edição que já aconteceu, não na atual.
@@ -32,6 +36,11 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: Login, meta: { publica: true } },
+    { path: '/esqueci-senha', name: 'esqueci-senha', component: EsqueciSenha, meta: { publica: true } },
+    { path: '/redefinir-senha', name: 'redefinir-senha', component: RedefinirSenha, meta: { publica: true } },
+    { path: '/convite/:token', name: 'convite', component: AceitarConvite, meta: { publica: true } },
+    // `superadmin`: só a conta da plataforma, no host dela (sem tenant).
+    { path: '/plataforma/tenants', name: 'plataforma-tenants', component: Tenants, meta: { superadmin: true } },
     { path: '/perfil', name: 'perfil', component: Perfil },
     { path: '/dashboard', name: 'dashboard', component: Dashboard, meta: { porEdicao: true } },
     { path: '/perfis', name: 'perfis', component: Perfis, meta: { admin: true } },

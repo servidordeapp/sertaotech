@@ -26,6 +26,7 @@ class PainelUsuario extends Command
 
     protected $signature = 'painel:usuario
                             {--tenant= : Slug do produtor}
+                            {--superadmin : Conta da plataforma, sem tenant e sem perfil}
                             {--email= : E-mail de quem entra}
                             {--nome= : Nome exibido}
                             {--perfil= : Nome de um perfil existente (admin, comercial…)}';
@@ -34,6 +35,10 @@ class PainelUsuario extends Command
 
     public function handle(): int
     {
+        if ($this->option('superadmin')) {
+            return $this->criaSuperadmin();
+        }
+
         if (! $this->entraNoTenant()) {
             return self::FAILURE;
         }
@@ -79,6 +84,36 @@ class PainelUsuario extends Command
             $email,
             $perfil,
         ));
+
+        return self::SUCCESS;
+    }
+
+    /** O primeiro superadmin nasce aqui; ele cria os produtores pela API da plataforma. */
+    private function criaSuperadmin(): int
+    {
+        $email = $this->option('email') ?? text('E-mail', required: true);
+        $nome  = $this->option('nome') ?? text('Nome', required: true);
+        $senha = perguntaSenha('Senha', required: true);
+
+        $validacao = Validator::make(['email' => $email, 'name' => $nome, 'password' => $senha], [
+            'email'    => ['required', 'email'],
+            'name'     => ['required', 'string', 'max:120'],
+            'password' => ['required', Password::min(12)],
+        ]);
+
+        if ($validacao->fails()) {
+            foreach ($validacao->errors()->all() as $erro) {
+                $this->error($erro);
+            }
+
+            return self::FAILURE;
+        }
+
+        // Sem tenant no contexto, o escopo de `User` só enxerga contas da plataforma: o e-mail é único entre elas.
+        $usuario = User::query()->firstOrNew(['email' => $email]);
+        $usuario->forceFill(['name' => $nome, 'password' => $senha, 'superadmin' => true, 'tenant_id' => null])->save();
+
+        $this->info(sprintf('%s superadmin %s (%s).', $usuario->wasRecentlyCreated ? 'Criado' : 'Atualizado', $nome, $email));
 
         return self::SUCCESS;
     }

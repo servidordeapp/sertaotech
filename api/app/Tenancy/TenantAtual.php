@@ -14,6 +14,9 @@ class TenantAtual
 
     private int $semTenant = 0;
 
+    /** Superadmin dentro de um tenant (`X-Tenant` no host da plataforma): tudo que ele fizer sai auditado. */
+    private bool $viaPlataforma = false;
+
     public function definir(Tenant $tenant): void
     {
         $this->tenant = $tenant;
@@ -27,6 +30,16 @@ class TenantAtual
     public function exigir(): Tenant
     {
         return $this->tenant ?? throw new SemTenant('Nenhum tenant ativo.');
+    }
+
+    public function viaPlataforma(): bool
+    {
+        return $this->viaPlataforma;
+    }
+
+    public function marcarViaPlataforma(bool $valor): void
+    {
+        $this->viaPlataforma = $valor;
     }
 
     public function limpar(): void

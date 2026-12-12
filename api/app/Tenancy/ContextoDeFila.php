@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tenancy;
 
 use App\Models\Tenant;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -30,6 +31,9 @@ class ContextoDeFila
         Queue::createPayloadUsing(fn (): array => [
             'tenant_id' => app(TenantAtual::class)->obter()?->getKey(),
         ]);
+
+        // Tenant suspenso ou encerrado não envia e-mail (o contexto vale em job e em requisição).
+        Event::listen(MessageSending::class, fn (): ?bool => app(TenantAtual::class)->obter()?->estaAtivo() === false ? false : null);
 
         Event::listen(JobProcessing::class, self::restaurar(...));
         Event::listen(JobProcessed::class, self::devolver(...));

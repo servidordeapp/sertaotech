@@ -8,7 +8,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sertão Tech</title>
+<title>{{ $nomeMarca ?? 'Sertão Tech' }}</title>
 </head>
 <body style="margin:0; padding:0; background:#F5EAD0;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5EAD0;">
@@ -17,7 +17,7 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; background:#FBF6EA; border:1px solid #E2C88C; border-radius:8px;">
         <tr>
           <td style="background:#3C210B; border-radius:8px 8px 0 0; padding:20px 28px; font-family:Arial, Helvetica, sans-serif; font-size:20px; font-weight:bold; letter-spacing:2px; color:#F6C56C;">
-            SERTÃO TECH
+            {{ mb_strtoupper($nomeMarca ?? 'Sertão Tech') }}
           </td>
         </tr>
         <tr>

@@ -21,12 +21,20 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ResolveTenant
 {
+    /** Painel sem sessão: o superadmin não escolhe tenant aqui. */
+    private const ROTAS_SEM_SESSAO = ['api/painel/login', 'api/painel/esqueci-senha', 'api/painel/redefinir-senha', 'api/painel/convites/*'];
+
+    /** Rotas do painel que valem no host da plataforma, sem tenant. */
+    private const ROTAS_DA_PLATAFORMA = ['api/painel/login', 'api/painel/logout', 'api/painel/me', 'api/painel/esqueci-senha', 'api/painel/redefinir-senha'];
+
     public function handle(Request $request, Closure $next): Response
     {
-        $tenant = $this->descobrir($request);
+        $via    = false;
+        $tenant = $this->descobrir($request, $via);
 
         $atual    = app(TenantAtual::class);
         $anterior = $atual->obter();
+        $antesVia = $atual->viaPlataforma();
 
         if ($tenant !== null) {
             if (! $tenant->estaAtivo()) {
@@ -34,6 +42,7 @@ class ResolveTenant
             }
 
             $atual->definir($tenant);
+            $atual->marcarViaPlataforma($via);
         } else {
             $atual->limpar();
 
@@ -44,6 +53,7 @@ class ResolveTenant
             /** @var Response $resposta */
             $resposta = $next($request);
         } finally {
+            $atual->marcarViaPlataforma($antesVia);
             $anterior === null ? $atual->limpar() : $atual->definir($anterior);
         }
 
@@ -51,7 +61,7 @@ class ResolveTenant
     }
 
     /** Host de tenant, ou nulo (plataforma). Host desconhecido sem outra pista é 404. */
-    private function descobrir(Request $request): ?Tenant
+    private function descobrir(Request $request, bool &$via): ?Tenant
     {
         $slug = $request->route('tenant');
 
@@ -85,6 +95,13 @@ class ResolveTenant
         // Host da plataforma (registrado com tenant nulo) é válido sem tenant; desconhecido não.
         abort_if($doHost === null && $daOrigem === null, 404, __('app.nao_encontrado'));
 
+        // Superadmin entra num tenant só dizendo qual, e só no painel (não em login nem recuperação de senha).
+        if (is_string($cabecalho) && $cabecalho !== '' && $request->is('api/painel/*') && ! $request->is(...self::ROTAS_SEM_SESSAO)) {
+            $via = true;
+
+            return Tenant::query()->where('slug', $cabecalho)->first() ?? abort(404, __('app.nao_encontrado'));
+        }
+
         return null;
     }
 
@@ -112,9 +129,13 @@ class ResolveTenant
         }
     }
 
-    /** Painel e app só fazem sentido dentro de um tenant. */
+    /** Painel e app só fazem sentido dentro de um tenant; a conta da plataforma entra e sai sem ele. */
     private function exigeTenant(Request $request): bool
     {
+        if ($request->is(...self::ROTAS_DA_PLATAFORMA) && ! $request->hasHeader('X-Tenant')) {
+            return false;
+        }
+
         return $request->is('api/painel/*', 'api/app/*', 'api/p/*');
     }
 }

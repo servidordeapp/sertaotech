@@ -68,6 +68,25 @@ class Tenant extends Model
         return $this->tipo_pessoa === self::PESSOA_FISICA;
     }
 
+    /** Endereço do painel (`https://host`), pelo domínio principal; nulo se o tenant não tem. */
+    public function urlDoPainel(): ?string
+    {
+        $host = $this->dominios()->where('tipo', 'painel')->orderByDesc('principal')->value('host');
+
+        return is_string($host) ? self::esquema().'://'.$host : null;
+    }
+
+    /** Endereço do painel da plataforma (superadmin). */
+    public static function urlDaPlataforma(): string
+    {
+        return self::esquema().'://'.config()->string('tenancy.host_plataforma', '');
+    }
+
+    private static function esquema(): string
+    {
+        return parse_url(config()->string('app.url'), PHP_URL_SCHEME) ?: 'https';
+    }
+
     public function estaAtivo(): bool
     {
         return $this->situacao === self::ATIVO;

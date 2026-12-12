@@ -8,6 +8,7 @@ use App\Models\Concerns\TemFoto;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Tenancy\AceitaContextoDePlataforma;
 use App\Tenancy\PertenceAoTenant;
+use App\Tenancy\TenantAtual;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -48,6 +49,7 @@ class User extends Authenticatable implements AceitaContextoDePlataforma
         return [
             'email_verified_at' => 'datetime',
             'password'          => 'hashed',
+            'superadmin'        => 'boolean',
         ];
     }
 
@@ -114,7 +116,7 @@ class User extends Authenticatable implements AceitaContextoDePlataforma
     protected function comPermissao(Builder $consulta, string $chave): void
     {
         $consulta->whereHas('perfis', fn (Builder $perfil): Builder => $perfil
-            ->where('nome', Perfil::ADMIN)
+            ->where('eh_admin', true)
             ->orWhereHas('permissoes', fn (Builder $permissao): Builder => $permissao->where('chave', $chave)));
     }
 
@@ -136,11 +138,14 @@ class User extends Authenticatable implements AceitaContextoDePlataforma
             ->leftJoin('permissoes as pm', 'pm.id', '=', 'pp.permissao_id')
             ->where('pu.user_id', $this->getKey())
             ->orderBy('p.id')
-            ->get(['p.nome as perfil', 'pm.chave']);
+            ->get(['p.nome as perfil', 'p.eh_admin', 'pm.chave']);
+
+        $admin = false;
 
         foreach ($linhas as $linha) {
             if (is_string($linha->perfil)) {
                 $perfis[$linha->perfil] = $linha->perfil;
+                $admin                  = $admin || (bool) $linha->eh_admin;
             }
 
             if (is_string($linha->chave)) {
@@ -148,7 +153,8 @@ class User extends Authenticatable implements AceitaContextoDePlataforma
             }
         }
 
-        $admin = isset($perfis[Perfil::ADMIN]);
+        // Superadmin dentro de um tenant (X-Tenant) age como o administrador dele.
+        $admin = $admin || ($this->superadmin && app(TenantAtual::class)->viaPlataforma());
 
         return [
             'admin'      => $admin,

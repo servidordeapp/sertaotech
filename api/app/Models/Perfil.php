@@ -18,6 +18,11 @@ class Perfil extends Model
 
     protected $fillable = ['nome', 'descricao'];
 
+    protected function casts(): array
+    {
+        return ['eh_admin' => 'boolean'];
+    }
+
     /** @return BelongsToMany<Permissao, $this> */
     public function permissoes(): BelongsToMany
     {
@@ -32,6 +37,6 @@ class Perfil extends Model
 
     public function ehAdmin(): bool
     {
-        return $this->nome === self::ADMIN;
+        return (bool) $this->eh_admin;
     }
 }

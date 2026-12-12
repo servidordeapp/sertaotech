@@ -9,6 +9,7 @@ use App\Http\Controllers\CronogramaPublicoController;
 use App\Http\Controllers\FeedbackPatrocinadorController;
 use App\Http\Controllers\Painel\AuditoriasController;
 use App\Http\Controllers\Painel\CertificadosController;
+use App\Http\Controllers\Painel\ConvitesController;
 use App\Http\Controllers\Painel\CronogramaController;
 use App\Http\Controllers\Painel\DashboardAdminController;
 use App\Http\Controllers\Painel\DashboardComercialController;
@@ -31,8 +32,10 @@ use App\Http\Controllers\Painel\PermissoesController;
 use App\Http\Controllers\Painel\PessoasController;
 use App\Http\Controllers\Painel\ReceitasController;
 use App\Http\Controllers\Painel\ResumoOrcamentoController;
+use App\Http\Controllers\Painel\SenhaController;
 use App\Http\Controllers\Painel\SessaoController;
 use App\Http\Controllers\Painel\UsuariosController;
+use App\Http\Controllers\Plataforma\TenantsController;
 use App\Http\Controllers\Publico\TenantPorHostController;
 use App\Http\Controllers\WaitlistController;
 use App\Http\Middleware\AutenticaParticipante;
@@ -87,6 +90,13 @@ Route::prefix('app')->group(function (): void {
  */
 Route::prefix('painel')->group(function (): void {
     Route::post('login', [SessaoController::class, 'store'])->middleware('throttle:login-painel');
+
+    // Públicas: quem não tem sessão (ainda). Limite por tenant e IP.
+    Route::middleware('throttle:senha')->group(function (): void {
+        Route::post('esqueci-senha', [SenhaController::class, 'esqueci']);
+        Route::post('redefinir-senha', [SenhaController::class, 'redefinir']);
+        Route::post('convites/{token}/aceitar', [ConvitesController::class, 'aceitar'])->where('token', '[A-Za-z0-9]+');
+    });
 
     Route::middleware(['auth:sanctum', TenantDoUsuario::class])->group(function (): void {
         Route::post('logout', [SessaoController::class, 'destroy']);
@@ -246,4 +256,14 @@ Route::prefix('painel')->group(function (): void {
             Route::delete('usuarios/{usuario}', [UsuariosController::class, 'destroy']);
         });
     });
+});
+
+/*
+ * Plataforma (superadmin, só no host da plataforma): cria e acompanha produtores.
+ * O Gate `plataforma` nega administrador de tenant, mesmo com sessão válida.
+ */
+Route::prefix('plataforma')->middleware(['auth:sanctum', TenantDoUsuario::class, 'can:plataforma'])->group(function (): void {
+    Route::get('tenants', [TenantsController::class, 'index']);
+    Route::post('tenants', [TenantsController::class, 'store']);
+    Route::patch('tenants/{tenant}', [TenantsController::class, 'update']);
 });

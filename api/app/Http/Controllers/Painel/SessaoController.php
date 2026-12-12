@@ -27,7 +27,14 @@ class SessaoController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($request->only('email', 'password'))) {
+        // No host da plataforma só entra superadmin; num tenant, só gente do tenant (escopo de `User`).
+        $credenciais = $request->only('email', 'password');
+
+        if (app(TenantAtual::class)->obter() === null) {
+            $credenciais['superadmin'] = true;
+        }
+
+        if (! Auth::attempt($credenciais)) {
             // Mensagem única para e-mail inexistente e senha errada: não conta
             // a quem tentar se aquele e-mail tem conta no painel.
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
@@ -65,6 +72,7 @@ class SessaoController extends Controller
             'email'          => $usuario->email,
             'perfil'         => $usuario->perfilPrincipal(),
             'admin'          => $usuario->ehAdmin(),
+            'superadmin'     => $usuario->superadmin,
             'permissoes'     => $usuario->permissoes(),
             'tipos_visiveis' => $usuario->tiposVisiveis(),
             'foto_url'       => $usuario->fotoUrl(),

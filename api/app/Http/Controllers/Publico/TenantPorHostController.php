@@ -23,8 +23,14 @@ class TenantPorHostController extends Controller
     {
         $host = strtolower($request->string('host')->toString());
 
-        $dominio = $host === '' ? null : Dominio::query()->where('host', $host)->whereNotNull('tenant_id')->first();
-        $tenant  = $dominio === null ? null : Tenant::query()->find($dominio->tenant_id);
+        $dominio = $host === '' ? null : Dominio::query()->where('host', $host)->first();
+
+        // Endereço da plataforma (tenant nulo): o painel mostra o login do superadmin, sem marca de produtor.
+        if ($dominio !== null && $dominio->tenant_id === null && in_array($dominio->tipo, ['painel', 'plataforma'], true)) {
+            return response()->json(['slug' => null, 'nome' => 'Plataforma', 'plataforma' => true, 'marca' => array_fill_keys(self::MARCA, null)]);
+        }
+
+        $tenant = $dominio === null || $dominio->tenant_id === null ? null : Tenant::query()->find($dominio->tenant_id);
 
         abort_if($tenant === null || ! $tenant->estaAtivo(), 404, __('app.nao_encontrado'));
 

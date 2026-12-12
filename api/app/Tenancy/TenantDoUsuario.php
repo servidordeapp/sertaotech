@@ -13,10 +13,19 @@ class TenantDoUsuario
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $usuarioTenant = $request->user()?->getAttribute('tenant_id');
-        $atual         = app(TenantAtual::class)->obter()?->getKey();
+        $contexto = app(TenantAtual::class);
 
-        abort_if($usuarioTenant !== $atual, 401, __('app.nao_autenticado'));
+        // Pelo host da plataforma, com X-Tenant, só entra quem é superadmin.
+        if ($contexto->viaPlataforma()) {
+            abort_unless($request->user()?->getAttribute('superadmin') === true, 401, __('app.nao_autenticado'));
+
+            /** @var Response $resposta */
+            $resposta = $next($request);
+
+            return $resposta;
+        }
+
+        abort_if($request->user()?->getAttribute('tenant_id') !== $contexto->obter()?->getKey(), 401, __('app.nao_autenticado'));
 
         /** @var Response $resposta */
         $resposta = $next($request);

@@ -43,7 +43,7 @@ pest()->extend(TestCase::class)
 
 // A suíte de tenancy roda com o escopo ligado e monta os próprios tenants.
 pest()->beforeEach(fn () => config(['tenancy.escopo_ativo' => true]))
-    ->in('Feature/Tenancy', 'Feature/Isolamento');
+    ->in('Feature/Tenancy', 'Feature/Isolamento', 'Feature/Plataforma', 'Feature/Painel');
 
 // O resto da suíte roda "como o Sertão Tech": escopo ligado, tenant 1 ativo e o host
 // `localhost` (API e Origin do painel) registrado para ele.
@@ -183,6 +183,12 @@ function insereIdDoTenant(string $tabela, array $linha): int
 function criaHostDaPlataforma(): void
 {
     Dominio::query()->create(['tenant_id' => null, 'host' => 'plataforma.test', 'tipo' => 'api', 'principal' => true]);
+}
+
+/** Conta da plataforma: sem tenant, só entra no host da plataforma. */
+function criaSuperadmin(string $email = 'root@plataforma.test'): User
+{
+    return User::factory()->perfil('')->create(['tenant_id' => null, 'superadmin' => true, 'email' => $email]);
 }
 
 /** @return array<string, mixed> */

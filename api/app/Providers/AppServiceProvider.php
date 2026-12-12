@@ -32,7 +32,11 @@ class AppServiceProvider extends ServiceProvider
         ContextoDeFila::registrar();
 
         // Admin passa por tudo, inclusive permissão que ainda vai nascer.
-        Gate::before(fn (User $usuario): ?bool => $usuario->ehAdmin() ? true : null);
+        // `plataforma` fica de fora: administrador de tenant não administra a plataforma.
+        Gate::before(fn (User $usuario, string $habilidade): ?bool => $habilidade !== 'plataforma' && $usuario->ehAdmin() ? true : null);
+
+        // Só o superadmin, e só no host da plataforma (sem tenant no contexto).
+        Gate::define('plataforma', fn (User $usuario): bool => $usuario->superadmin && app(TenantAtual::class)->obter() === null);
 
         // Perfis, usuários e permissões: só o perfil admin, e não é delegável.
         Gate::define('painel-admin', fn (User $usuario): bool => $usuario->ehAdmin());
@@ -51,6 +55,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login-painel', fn (Request $request) => Limit::perMinute(5)->by(
             Str::lower($request->string('email')->toString()).'|'.$request->ip(),
         ));
+
+        // Recuperação de senha e aceite de convite: por tenant e IP, contra varredura de token e spam de e-mail.
+        RateLimiter::for('senha', fn (Request $request) => Limit::perMinute(5)->by(self::tenantDaChave().$request->ip()));
 
         // Pedir código: 5 por hora por e-mail e 20 por hora por IP. Só IP juntaria
         // todo mundo atrás de um NAT; só e-mail deixaria qualquer um esgotar a

@@ -22,19 +22,27 @@ class Auditoria extends Model implements AceitaContextoDePlataforma
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['via_plataforma' => 'boolean'];
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public static function registra(Request $request, string $acao, ?string $alvo = null): void
+    /** `$userId`: quem agiu quando não há sessão (aceitar convite, redefinir senha). */
+    public static function registra(Request $request, string $acao, ?string $alvo = null, ?int $userId = null): void
     {
         self::create([
-            'user_id' => $request->user()?->getAuthIdentifier(),
+            'user_id' => $userId ?? $request->user()?->getAuthIdentifier(),
             'acao'    => $acao,
             'alvo'    => $alvo,
             'ip'      => $request->ip(),
+            // Conta da plataforma agindo (criar tenant, entrar num tenant com X-Tenant).
+            'via_plataforma' => $request->user()?->getAttribute('superadmin') === true,
         ]);
     }
 }
