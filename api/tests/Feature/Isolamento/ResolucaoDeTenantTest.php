@@ -89,3 +89,13 @@ test('tenant-por-host devolve só a marca pública e 404 para host desconhecido'
     $this->getJson('http://plataforma.test/api/tenant-por-host?host=nao.existe')->assertNotFound();
     $this->getJson('http://plataforma.test/api/tenant-por-host?host=plataforma.test')->assertNotFound();
 });
+
+test('o cookie XSRF-TOKEN respeita o domínio configurado, para a SPA em outro subdomínio lê-lo', function () {
+    config(['session.domain' => '.a.test']);
+
+    $resposta = $this->withHeader('Origin', 'http://painel.a.test')->getJson('http://api.a.test/sanctum/csrf-cookie');
+
+    $xsrf = collect($resposta->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'XSRF-TOKEN');
+
+    expect($xsrf?->getDomain())->toBe('.a.test');
+});

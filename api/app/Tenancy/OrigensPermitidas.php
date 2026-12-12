@@ -11,9 +11,16 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Roda antes do CORS e da sessão. A `Origin` só recebe cabeçalhos CORS e sessão
- * com cookie se for painel ou site registrado em `dominios`; o cookie ganha nome
- * por tenant (`st_{slug}_sessao`) e fica host-only, para dois tenants no mesmo
- * navegador não sobrescreverem a sessão um do outro.
+ * com cookie se for painel ou site registrado em `dominios`; o cookie de sessão ganha
+ * nome por tenant (`st_{slug}_sessao`), para dois tenants no mesmo navegador não
+ * sobrescreverem a sessão um do outro.
+ *
+ * `session.domain` NÃO é mexido: a SPA do painel (outro subdomínio) lê o cookie
+ * XSRF-TOKEN por `document.cookie`, e só o vê se o domínio dele for o registrável
+ * (`SESSION_DOMAIN=.osertaotech.com.br`). Host-only quebrava o login com 419.
+ * ponytail: o XSRF-TOKEN tem nome fixo; dois painéis de tenants no mesmo domínio
+ * registrável e no mesmo navegador se sobrescrevem. Quando houver, dar a ele nome
+ * por tenant também (e a SPA ler esse nome).
  */
 class OrigensPermitidas
 {
@@ -26,7 +33,6 @@ class OrigensPermitidas
             config([
                 'cors.allowed_origins' => [$origem],
                 'sanctum.stateful'     => [preg_replace('#^https?://#', '', $origem)],
-                'session.domain'       => null,
             ]);
 
             $slug = Tenant::query()->find($dominio->tenant_id)->slug ?? 'plataforma';
