@@ -25,7 +25,11 @@ class TenantDoUsuario
             return $resposta;
         }
 
-        abort_if($request->user()?->getAttribute('tenant_id') !== $contexto->obter()?->getKey(), 401, __('app.nao_autenticado'));
+        // Comparação por texto: conforme o driver do MySQL, o tenant_id volta como int ou como "1".
+        $doUsuario = $request->user()?->getAttribute('tenant_id');
+        $doRequest = $contexto->obter()?->getKey();
+
+        abort_if($doUsuario === null || $doRequest === null || (string) $doUsuario !== (string) $doRequest, 401, __('app.nao_autenticado'));
 
         /** @var Response $resposta */
         $resposta = $next($request);
