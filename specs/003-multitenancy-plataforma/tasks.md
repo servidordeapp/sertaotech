@@ -127,8 +127,8 @@
 
 ### Ligar o escopo e contrair (passo sem volta fácil)
 
-- [ ] T050 [US1] 🚀 Reexecutar `tenancy:migrar-sertaotech` e `tenancy:verificar` (zero linhas sem dono) e então definir `TENANCY_ESCOPO=true` em produção. **Confirmar com o responsável**
-- [ ] T051 [US1] 🚀 (arquivo escrito, NÃO rodado em produção; aguarda confirmação do responsável) Migration `api/database/migrations/2026_12_18_100000_contrair_tenant_id.php`: `tenant_id NOT NULL` (exceto `users` e `auditorias`); únicos compostos (`waitlist_entries` por `(tenant_id, tipo, email)`, `perfis` por `(tenant_id, nome)`, `users` por `(tenant_id, email)` no lugar do `email` único, índices `(tenant_id, …)`); `down()` reverte. **Só depois do backup do dia e do ensaio (T028)**
+- [X] T050 [US1] 🚀 Reexecutar `tenancy:migrar-sertaotech` e `tenancy:verificar` (zero linhas sem dono) e então definir `TENANCY_ESCOPO=true` em produção. **Confirmar com o responsável**
+- [X] T051 [US1] 🚀 (aplicada em produção em 2026-12-12 pelo deploy; down() ensaiado e coberto por `MigracoesTest`) Migration `api/database/migrations/2026_12_18_100000_contrair_tenant_id.php`: `tenant_id NOT NULL` (exceto `users` e `auditorias`); únicos compostos (`waitlist_entries` por `(tenant_id, tipo, email)`, `perfis` por `(tenant_id, nome)`, `users` por `(tenant_id, email)` no lugar do `email` único, índices `(tenant_id, …)`); `down()` reverte. **Só depois do backup do dia e do ensaio (T028)**
 - [X] T052 [US1] Remover o modo transição: `api/config/tenancy.php` (`modo=normal`), `ContextoDeFila` falha sem tenant, `ResolveTenant` sem fallback; remover o fallback do tenant 1 nos testes
 - [X] T053 [US1] Rodar `composer quality` e todo `tests/Feature/Isolamento`; revisar `ArquiteturaDeTenantTest` sem exceções novas
 
